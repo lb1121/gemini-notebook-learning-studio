@@ -2,8 +2,8 @@
 
 # Gemini Notebook Learning Studio
 
-**借助 Google Gemini Notebook (NotebookLM) 10 倍速吃透任意陌生领域**  
-*一句学习指令 → 一手文献深研建库 → 11 项 Studio 全模态教学产物 → 本地零依赖一站式交互研读台*
+**把任何陌生领域，变成你的专属全模态私教课程**  
+*说一句想学什么 → 自动搜集靠谱资料建库 → 生成播客 / 视频 / 课件 / 漫画 / 脑图 / 闪卡 / 测验 → 汇总成一页清爽好读的本地学习书桌*
 
 [![Version](https://img.shields.io/badge/version-v1.0.0-0f766e?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-1d4ed8?style=flat-square)](LICENSE)
@@ -21,52 +21,61 @@
 
 ---
 
-## ⚡ Quick Start（30 秒极速安装）
+## ⚡ Quick Start（三步上手，无需编程基础）
 
-### 方式一：复制提示词交给 AI Agent 一键安装 *(最推荐)*
+### 方式一：复制一段话发给你的 AI 助手自动安装 *(最省心推荐)*
 
-直接复制下面这段提示词，发给 **Google Gemini 桌面端、Claude Code、Codex CLI、Antigravity、Cursor、OpenCode 或 OpenClaw**：
+直接复制下面这段话，发给 **Google Gemini 桌面版、Claude、Antigravity、Codex、Cursor 或 OpenClaw**：
 
 ```text
-请帮我安装开源技能仓库 https://github.com/lb1121/gemini-notebook-learning-studio ：
-1. 将 https://github.com/lb1121/gemini-notebook-learning-studio 克隆到临时目录并执行 `./install.sh`（或直接运行 `npx skills add lb1121/gemini-notebook-learning-studio`）。
-2. 运行 `python3 ~/.agents/skills/domain-research-learning-studio/scripts/bootstrap_deps.py --install` 自动补齐配套提示词优化技能并同步到本地各 Agent 技能目录。
-3. 执行 `nlm login --check` 检查我的 Gemini Notebook 登录状态；若尚未登录，请提示我在终端执行一次 `nlm login`。
+请帮我安装开源学习技能仓库 https://github.com/lb1121/gemini-notebook-learning-studio ：
+1. 下载或克隆 https://github.com/lb1121/gemini-notebook-learning-studio 并运行 `./install.sh`（或直接运行 `npx skills add lb1121/gemini-notebook-learning-studio`）。
+2. 确保本机优先使用 `ecc:prompt-optimizer`（上游仓库 affaan-m/ECC / everything-claude-code）来优化教学提示词；若未安装，请提示我或启用内置基础版。
+3. 检查我的 Google Gemini Notebook 登录状态（`nlm login --check`），如果还没登录，请引导我完成一次登录。
 ```
 
-### 方式二：终端命令行一键安装
+### 方式二：下载 `.zip` 直接在界面里导入 *(完全不用碰命令行)*
+
+前往 [**Releases 页面**](https://github.com/lb1121/gemini-notebook-learning-studio/releases/tag/v1.0.0) 下载 **`domain-research-learning-studio-v1.0.0.zip`** 和 **`frontend-design-v1.0.0.zip`**，然后在你的 AI 应用「技能管理（Skills Manager）」里直接上传即可。
+
+### 方式三：一行命令安装 *(进阶用户可选)*
 
 ```bash
-# 使用 Agent Skills 生态 CLI
+# 通过 skills 工具一键安装
 npx skills add lb1121/gemini-notebook-learning-studio
 
-# 或克隆仓库执行通用安装脚本（自动识别并软链至 Gemini / Claude / Codex / Cursor / OpenCode / OpenClaw）
+# 或克隆仓库后运行通用安装脚本
 git clone https://github.com/lb1121/gemini-notebook-learning-studio.git
 cd gemini-notebook-learning-studio && ./install.sh
 ```
 
-### 方式三：GUI `.zip` 离线导入（Gemini 桌面版 / 网页版技能管理器）
+---
 
-前往 [**Releases 页面**](https://github.com/lb1121/gemini-notebook-learning-studio/releases/tag/v1.0.0) 下载 **`domain-research-learning-studio-v1.0.0.zip`** 与 **`frontend-design-v1.0.0.zip`**，在技能管理界面直接上传导入即可。
+## 🎓 适合谁使用？
+
+**你完全不需要是程序员。** 这个工具就是为每一个想把新知识快速「学明白、记住、用起来」的人准备的：
+
+- **学生与考证党**：把厚重的教材、论文或考纲自动整理成播客串讲、知识脑图、记忆闪卡与自测练习题。
+- **跨界职场人与求职者**：准备面试、转行或接手新项目时，快速吃透陌生行业的规则、术语、案例与关键对比。
+- **研究人员、作家与内容创作者**：把可靠的原始资料归档到专属笔记本里，借助信息图、漫画和音频激发新角度。
+- **充满好奇心的终身学习者**：不管是心理学、历史、睡眠健康、理财基础、艺术鉴赏还是前沿科技，不再淹没在几十个收藏夹标签页里。
 
 ---
 
-## ✨ 核心亮点：把碎片化检索升级为「四阶闭环研读台」
+## ✨ 它是怎么帮你高效学习一切领域的？
 
-传统的 AI 调研往往生成一篇上万字的 Markdown 长文——收藏即吃灰；而 Google **Gemini Notebook (NotebookLM)** 拥有极强的多模态知识内化能力（双人播客、讲解视频、信息图、漫画、思维导图、闪卡、测验），但手动逐一编写提示词并在十几个标签页之间来回切换极易打断心流。
+以前让 AI 做调研，往往只换回一篇动辄上万字的长文——收藏完就再也没有打开过。而 Google **Gemini Notebook (NotebookLM)** 本身能做双人播客、讲解视频、课件、漫画和测验，这个技能把繁琐的「找资料 → 写提示词 → 逐个点生成 → 到处下载」全流程串了起来：
 
-**`domain-research-learning-studio`** 将完整的领域攻坚压缩为一次自动化工程流水线：
+1. **搜集靠谱的一手资料，独立建库**：自动筛选权威报告、官方文档、经典论文与实战经验，放进专门新建的 Gemini Notebook，不和你原来的笔记混在一起。
+2. **用更懂你的语言生成全部 11 种学习形式**：本机优先借助 **`ecc:prompt-optimizer`** 优化提示词，按照你的背景和水平量身定制比喻与讲解节奏。
+3. **汇总成一页清爽好读的本地学习书桌**：把所有内容保存到你的电脑里，并排版成一个打开就能用的单页网页（`index.html`），支持日间纸质模式与夜间深色护眼模式。
 
-1. **多源一手文献深研 + 独立 `[KB]` 建库**：自动采集标准文档、核心论文、官方架构手册与实战排障经验，提炼系统综述并统一沉淀到专属 Gemini Notebook，零污染既有知识库。
-2. **提示词精调 + 子 Agent 并行生成全部 11 项 Studio 教学模态**：联动内置的 `prompt-optimizer`、`veo-3-prompter` 与 `cinematic-video-prompt` 针对你的技术背景定制教学提示词，后台并行调度生成全部 11 类产物。
-3. **本地零服务端一站式交互研读台 (`index.html`)**：将所有产物导出至本地，结合 `frontend-design` 编排美学编译为单页离线可交互的 **Editorial Study Desk**（底部常驻播客播放器、可缩放 SVG 知识脑图、高清灯箱画廊、`70ch` 深度阅读排版、实时过滤选型矩阵、3D 翻转闪卡与即时判分测验）。
-
-| 研读阶段 | 认知目标 | 本地融合的 Gemini Notebook Studio 产物 |
+| 学习步骤 | 帮你解决什么问题 | 自动整合进书桌的学习形式 |
 | :--- | :--- | :--- |
-| **01 · 全局心智建立** | 15 分钟建立新领域的全局坐标系与直觉 | **Audio Overview 双人播客**（常驻底栏）· **Video Overview 讲解视频** · **Slide Deck 课件** · **Sites 交互讲义** |
-| **02 · 视觉架构拆解** | 用图形化方式穿透系统边界、数据流与取舍 | **Infographic 全景信息图** · **Comics 痛点叙事漫画** · **Mind Map 交互式树状脑图** |
-| **03 · 深度精读与选型** | 掌握底层机制、工程边界与生产级对比指标 | **Reports 体系化技术专著**（粘性目录）· **Data Table 实时搜索对比表**（CSV 原生解析） |
-| **04 · 主动检索自测** | 用费曼式主动回忆与错题解析完成知识闭环 | **Flashcards 3D 翻转闪卡** · **Quiz 即时解析测验** + 顶部四阶掌握度进度条 |
+| **第一步 · 听懂全貌** | 15 分钟先建立对陌生领域的整体直觉 | **双人播客**（翻页时底栏持续播放）· **讲解视频** · **演示课件** · **交互讲义** |
+| **第二步 · 看懂脉络** | 一眼看清概念之间的关系和常见误区 | **全景信息图** · **趣味叙事漫画** · **可展开收起的思维导图** |
+| **第三步 · 读透重点** | 带着目录静心细读，随时检索对比细节 | **结构化深度报告**（带侧边目录）· **可搜索的对比速查表** |
+| **第四步 · 测出真掌握** | 用主动回忆和即时解析把知识真正记住 | **翻页记忆闪卡** · **带解析的闯关自测题** |
 
 ---
 
@@ -112,17 +121,12 @@ export HTTP_PROXY="http://127.0.0.1:<你的代理端口>"
 
 ---
 
-## 🚀 使用示例（支持学习任意技术与学科领域）
+## 💬 装好之后，直接这样说就能开始学
 
-安装完成后，直接用自然语言向你的 Agent 下达任意领域的学习任务：
-
-```text
-请使用 domain-research-learning-studio 带我从零系统吃透「云原生 eBPF 内核可编程与零侵入可观测性」：搜集一手权威资料新建专属 Gemini Notebook，委派子 Agent 生成全部 11 项 Studio 教学产物，并在 ./ebpf-learning-studio 下生成融合全部本地资源的交互式研读网页。
-```
-
-更多跨领域提示词示例：
-- *「用 `domain-research-learning-studio` 调研 **Rust 异步运行时底层原理（Tokio 调度器、Pin/Waker 与 io_uring）**，面向有后端经验的工程师生成全套 Gemini Notebook 11 项教学资料与本地融合研读台。」*
-- *「用 `domain-research-learning-studio` 系统梳理 **现代量化市场微观结构与限价订单簿（LOB）建模**，新建专属 NotebookLM 知识库并导出整合成一套本地 HTML 交互学习门户。」*
+- *「用 `domain-research-learning-studio` 带我从零了解**行为经济学与日常决策思维**，新建专属 Gemini Notebook，生成全部 11 种学习资料并整理成一页本地学习书桌。」*
+- *「用 `domain-research-learning-studio` 帮我系统学习**睡眠科学、昼夜节律和精力管理**，多用普通人能听懂的生活例子，配上播客、闪卡和自测题。」*
+- *「用 `domain-research-learning-studio` 给零基础的我做一份**文艺复兴艺术与建筑史**的全模态学习手册。」*
+- *「用 `domain-research-learning-studio` 梳理**个人长期投资常识与宏观指标入门**，把权威资料汇总到一个干净的笔记本里。」*
 
 也可以在终端直接调用纯 Python 标准库工具链：
 
@@ -133,8 +137,8 @@ python3 skills/domain-research-learning-studio/scripts/bootstrap_deps.py --check
 # 将已导出的 NotebookLM Studio 资产目录一键编译为交互式 HTML 研读台
 python3 skills/domain-research-learning-studio/scripts/build_learning_portal.py \
   --workspace ./my-topic-studio \
-  --title "云原生 eBPF 内核可编程与零侵入可观测研读台" \
-  --subtitle "从 Verifier 安全校验到生产级零侵入追踪" \
+  --title "行为经济学与日常决策思维学习书桌" \
+  --subtitle "从常见认知偏差到更清醒的日常判断" \
   --notebook-url "https://notebooklm.google.com/notebook/<your-notebook-id>"
 ```
 
@@ -179,7 +183,7 @@ gemini-notebook-learning-studio/
 | :--- | :--- | :--- |
 | **`notebooklm-mcp-cli` (`nlm`)** | [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) | Gemini Notebook / NotebookLM 建库、11 项 Studio 产物触发与本地导出核心 CLI / MCP 引擎 |
 | **`frontend-design` & Agent Skills 规范** | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | 轻量级前端视觉美学指导、字体层级规范与通用 `SKILL.md` 目录标准 |
-| **`prompt-optimizer`** | [getsentry/skills](https://github.com/getsentry/skills/tree/main/skills/prompt-optimizer) | 针对 Reports、Sites、Slide Deck、Flashcards 与 Quiz 的结构化教学提示词精调 |
+| **`ecc:prompt-optimizer`** | [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) | 本机优先调用的提示词优化技能，为 11 种学习形式量身定制更清晰、通俗的教学提示词 |
 | **`veo-3-prompter`** | [pexoai/pexo-skills](https://github.com/pexoai/pexo-skills) | Video Overview 讲解视频的镜头节奏与分镜提示词编排 |
 | **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | Infographic 信息图、Comics 漫画与视频画面的构图、光影与视觉语言控制 |
 

@@ -8,12 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-12-24
 
 ### Added
-- **`domain-research-learning-studio` Core Orchestrator Skill (`v1.0.0`)**:
-  - End-to-end 5-phase workflow turning any unfamiliar topic into primary-source research, a dedicated `[KB]` Google Gemini Notebook (NotebookLM), prompt-optimized generation across all **11 Studio learning modalities** (`Sites`, `Slide Deck`, `Audio Overview`, `Video Overview`, `Mind Map`, `Infographic`, `Comics`, `Reports`, `Data Table`, `Flashcards`, `Quiz`), and a unified local offline-ready interactive HTML study desk.
-  - **`scripts/bootstrap_deps.py`**: Zero-dependency Python 3.10+ environment auditor and self-contained companion skill installer (`prompt-optimizer`, `veo-3-prompter`, `cinematic-video-prompt`, `frontend-design`) with automatic multi-agent directory symlinking (`~/.agents/skills/`, `.gemini`, `.claude`, `.codex`, `.cursor`, `.config/opencode`, `.openclaw`).
-  - **`scripts/run_studio_pipeline.py`**: Parallel wave dispatcher and local artifact exporter supporting `--dry-run`, `--resume`, and structured `studio_manifest.json` tracking via `nlm` CLI (`v0.21.0+`).
-  - **`scripts/build_learning_portal.py`**: Pure Python stdlib HTML/CSS/JS compiler producing a 4-stage progressive-mastery Editorial Study Desk with sticky Audio Overview podcast bar, interactive SVG tree mind map, zoomable infographic/comics lightboxes, 70ch monograph reader with sticky TOC, live-filterable CSV comparison tables, 3D flip flashcards, instant-scoring mastery quizzes, light/night themes, and URL deep-linking (`?section=...&visTab=...&theme=night`).
+- **`domain-research-learning-studio` Core Workflow (`v1.0.0`)**:
+  - End-to-end learning studio workflow built for students, professionals, researchers, creators, and lifelong learners (no coding background required): gathers trusted primary sources into a dedicated Google Gemini Notebook (NotebookLM), tailors prompts via **`ecc:prompt-optimizer`** (`affaan-m/everything-claude-code`) across all **11 Studio learning formats** (`Sites`, `Slide Deck`, `Audio Overview`, `Video Overview`, `Mind Map`, `Infographic`, `Comics`, `Reports`, `Data Table`, `Flashcards`, `Quiz`), and compiles everything into one calm, offline-ready local study desk (`index.html`).
+  - **`scripts/bootstrap_deps.py`**: Checks Python 3.10+, `nlm` (`notebooklm-mcp-cli`), sign-in status, and companion skills (with automatic linking across `~/.agents/skills/`, `.gemini`, `.claude`, `.codex`, `.cursor`, `.config/opencode`, and `.openclaw`).
+  - **`scripts/run_studio_pipeline.py`**: Triggers and downloads all 11 Studio learning formats locally via `nlm`.
+  - **`scripts/build_learning_portal.py`**: Zero-extra-dependency builder producing a 4-stage study desk with a persistent podcast bar, interactive mind map, zoomable infographic, side-outlined reading reports, searchable comparison table, flip flashcards, practice quiz, and light/night reading modes.
 - **`frontend-design` Companion Skill**:
-  - Lightweight editorial UI design guardrail ensuring human-crafted typography, cohesive color tokens, clear spatial hierarchy, and anti-AI-slop visual restraint.
-- **Universal Installer & Bilingual Documentation**:
-  - Added `./install.sh`, English `README.md`, Simplified Chinese `README.zh-CN.md`, animated Study Desk walkthrough (`docs/assets/demo-portal.gif`), and regression evaluation prompts (`evals/evals.json`).
+  - Clean editorial typography and color rules for comfortable long-form reading.
+- **Universal Installer & Bilingual Guides**:
+  - Added `./install.sh`, accessible English `README.md`, Simplified Chinese `README.zh-CN.md`, animated Study Desk preview (`docs/assets/demo-portal.gif`), and regression prompts (`evals/evals.json`).

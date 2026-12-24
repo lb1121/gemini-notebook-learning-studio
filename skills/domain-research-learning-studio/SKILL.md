@@ -40,7 +40,7 @@ This skill orchestrates seven foundational capabilities (and bundles self-contai
 - **`frontend-design`**: Lightweight editorial UI design skill enforcing subject-grounded color tokens, expressive typography (`<75ch` reading measure), book-spine spatial hierarchy, anti-AI-slop restraint, and visual render verification for the final unified HTML portal.
 - **`nlm-cli` (`notebooklm-mcp-cli`)**: Headless CLI for creating `@Gemini Notebook` workspaces, batch-ingesting local files, triggering all 11 Studio generators, polling status, and downloading local artifacts.
 - **`deep-research-triangulator`**: Hypothesis-driven 3-tier primary evidence sweep and steelman adversarial verification.
-- **`prompt-optimizer`**: Contract-first prompt engineering for subagents and Studio generators.
+- **`ecc:prompt-optimizer` (`prompt-optimizer`)**: Prefers local **`ecc:prompt-optimizer`** (from [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md)) for prompt refinement across all 11 Studio generators; falls back cleanly to the bundled `prompt-optimizer` skill if ECC is not yet installed.
 - **`veo-3-prompter` & `cinematic-video-prompt`**: Visual framing, color palette, and motion-graphics style-prompt engineering for `Video Overview`.
 - **`notebooklm-knowledge-engine`**: Source naming conventions (`[YYYY-MM | Source Type]`) and de-AI-ified dual-host teaching script grounding.
 
