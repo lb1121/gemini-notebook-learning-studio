@@ -174,20 +174,80 @@ def markdown_to_html_with_toc(md_text: str, prefix: str) -> tuple[str, list[dict
     return "\n".join(out), toc
 
 
+def clean_latex_text(s: str) -> str:
+    s = s.replace(r"\rightarrow", "→").replace(r"\beta", "β").replace(r"\alpha", "α").replace(r"\times", "×")
+    s = re.sub(r"\\text\{([^}]*)\}", r"\1", s)
+    s = re.sub(r"\\frac\{([^}]*)\}\{([^}]*)\}", r"(\1) ÷ \2", s)
+    s = re.sub(r"_\{?(\d+)\}?", r"\1", s)
+    return s.replace("$", "").strip()
+
+
 def parse_flashcards_md(md_path: Path | None) -> list[dict]:
     if not md_path or not md_path.is_file():
         return []
     text = md_path.read_text(encoding="utf-8", errors="ignore")
     cards = []
-    blocks = re.split(r"\n(?=#{2,3}\s+|(?:\*\*|Q\d+|Card\s+\d+))", text)
+    fb_matches = re.findall(
+        r"\*\*(?:Front|Question|正面|问题)[:：]?\*\*\s*(.+?)\s*\n+\s*\*\*(?:Back|Answer|背面|答案)[:：]?\*\*\s*(.+?)(?=\n+\s*(?:---|##\s+Card|\*\*(?:Front|Question))|\Z)",
+        text,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    if fb_matches:
+        for front_raw, back_raw in fb_matches:
+            front = clean_latex_text(" ".join(ln.strip() for ln in front_raw.strip().splitlines() if ln.strip()))
+            back = clean_latex_text(" ".join(ln.strip() for ln in back_raw.strip().splitlines() if ln.strip()))
+            if front and back:
+                cards.append({"front": front, "back": back})
+        return cards[:60]
+
+    blocks = re.split(r"\n(?=#{2,3}\s+|(?:Q\d+[:：.]|Card\s+\d+))", text)
     for b in blocks:
         lines = [ln.strip() for ln in b.strip().splitlines() if ln.strip() and ln.strip() != "---"]
         if len(lines) >= 2:
-            front = re.sub(r"^(?:#{1,4}\s*|\*\*(?:Front|Question|正面|问题)[:：]?\*\*|Q\d*[:：.]\s*)", "", lines[0]).strip(" *")
-            back = " ".join(re.sub(r"^(?:\*\*(?:Back|Answer|背面|答案)[:：]?\*\*|A[:：.]\s*)", "", ln).strip() for ln in lines[1:])
+            front = clean_latex_text(re.sub(r"^(?:#{1,4}\s*|\*\*(?:Front|Question|正面|问题)[:：]?\*\*|Q\d*[:：.]\s*)", "", lines[0]).strip(" *"))
+            back = clean_latex_text(" ".join(re.sub(r"^(?:\*\*(?:Back|Answer|背面|答案)[:：]?\*\*|A[:：.]\s*)", "", ln).strip() for ln in lines[1:]))
             if front and back and len(front) < 260:
                 cards.append({"front": front, "back": back})
-    return cards[:24]
+    return cards[:60]
+
+
+def parse_quiz_md(md_path: Path | None) -> list[dict]:
+    if not md_path or not md_path.is_file():
+        return []
+    text = md_path.read_text(encoding="utf-8", errors="ignore")
+    questions: list[dict] = []
+    blocks = re.split(r"\n(?=##\s*(?:Question|题目|第)\s*\d*)", text)
+    for b in blocks:
+        lines = [ln.strip() for ln in b.strip().splitlines() if ln.strip() and ln.strip() != "---"]
+        if not lines or not re.match(r"^##\s*(?:Question|题目|第)", lines[0], re.IGNORECASE):
+            continue
+        stem_parts: list[str] = []
+        raw_opts: list[dict] = []
+        hint = ""
+        for ln in lines[1:]:
+            m_opt = re.match(r"^-\s*\[([xX\s])\]\s*(.+)$", ln)
+            m_hint = re.match(r"^\*\*(?:Hint|提示|解析)[:：]?\*\*\s*(.+)$", ln, re.IGNORECASE)
+            if m_opt:
+                raw_opts.append({
+                    "correct": m_opt.group(1).lower() == "x",
+                    "text": clean_latex_text(m_opt.group(2)),
+                })
+            elif m_hint:
+                hint = clean_latex_text(m_hint.group(1))
+            elif not raw_opts and not hint:
+                stem_parts.append(clean_latex_text(ln))
+        if stem_parts and len(raw_opts) >= 2:
+            q_idx = len(questions)
+            shift = (q_idx * 3 + 1) % len(raw_opts)
+            rotated = raw_opts[shift:] + raw_opts[:shift]
+            answer_idx = next((i for i, o in enumerate(rotated) if o["correct"]), 0)
+            questions.append({
+                "question": " ".join(stem_parts),
+                "options": [o["text"] for o in rotated],
+                "answer": answer_idx,
+                "hint": hint,
+            })
+    return questions[:30]
 
 
 def rel_path(target: Path | None, base: Path) -> str | None:
@@ -790,25 +850,86 @@ def generate_html_string(payload: dict) -> str:
       color: var(--ink-2);
     }}
 
-    /* Flashcards Fallback Deck */
+    /* Offline Native Flashcards & Interactive Quiz */
     .fc-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 16px;
     }}
     .fc-item {{
       border: 1px solid var(--rule);
       background: var(--sheet);
-      border-radius: 6px;
-      padding: 18px;
+      border-radius: 8px;
+      padding: 18px 20px;
       text-align: left;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
-      min-height: 150px;
+      gap: 14px;
+      min-height: 162px;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }}
     .fc-item:hover {{ border-color: var(--cobalt); }}
+    .fc-item.flipped {{
+      border-color: var(--cobalt);
+      background: var(--cobalt-soft);
+    }}
+    .quiz-list {{
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }}
+    .quiz-card {{
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      border-radius: 8px;
+      padding: 20px 22px;
+    }}
+    .quiz-q {{
+      font-family: var(--serif);
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }}
+    .quiz-opts {{
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }}
+    .quiz-opt {{
+      text-align: left;
+      padding: 10px 14px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--paper);
+      font-size: 14px;
+      line-height: 1.5;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }}
+    .quiz-opt:hover {{ border-color: var(--cobalt); }}
+    .quiz-opt.correct {{
+      border-color: #16A34A;
+      background: rgba(22, 163, 74, 0.11);
+      color: var(--ink);
+      font-weight: 600;
+    }}
+    .quiz-opt.wrong {{
+      border-color: #DC2626;
+      background: rgba(220, 38, 38, 0.10);
+      color: var(--ink-2);
+    }}
+    .quiz-hint {{
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--rail);
+      color: var(--ink-2);
+      border-left: 3px solid var(--cobalt);
+    }}
 
     /* Signature Element: Persistent Acoustic Lecture Console */
     .lecture-dock {{
@@ -929,10 +1050,11 @@ def generate_html_string(payload: dict) -> str:
       mediaTab: PORTAL.video ? "video" : "slides",
       repIdx: 0,
       tableFilter: "",
-      recallTab: PORTAL.quiz_html ? "quiz" : (PORTAL.flashcards_html || PORTAL.flashcards_parsed.length ? "flashcards" : "sources"),
+      recallTab: ((PORTAL.quiz_parsed && PORTAL.quiz_parsed.length) || PORTAL.quiz_html) ? "quiz" : ((PORTAL.flashcards_parsed.length || PORTAL.flashcards_html) ? "flashcards" : "sources"),
       mmSearch: "",
       mmFolded: {{}},
-      fcFlipped: {{}}
+      fcFlipped: {{}},
+      quizPicked: {{}}
     }};
 
     function esc(s) {{
@@ -1051,7 +1173,7 @@ def generate_html_string(payload: dict) -> str:
         (PORTAL.tutorials.length ? 1 : 0) + (PORTAL.reports.length ? 1 : 0) +
         (PORTAL.table_rows.length > 1 ? 1 : 0) +
         ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? 1 : 0) +
-        (PORTAL.quiz_html ? 1 : 0));
+        (((PORTAL.quiz_parsed && PORTAL.quiz_parsed.length) || PORTAL.quiz_html) ? 1 : 0));
 
       return '' +
         '<header class="stage-header">' +
@@ -1116,7 +1238,7 @@ def generate_html_string(payload: dict) -> str:
               '<h2>翻卡记忆、情景闯关自测与一手资料溯源</h2>' +
               '<p>通过高频重点记忆闪卡与贴近真实生活场景的自测题检验掌握程度，并可随时查阅本地归档的一手权威指南与资料。</p>' +
               '<div class="modality-links">' +
-                (PORTAL.quiz_html ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="quiz">开始情景闯关自测</button>' : '') +
+                (((PORTAL.quiz_parsed && PORTAL.quiz_parsed.length) || PORTAL.quiz_html) ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="quiz">开始情景闯关自测</button>' : '') +
                 ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="flashcards">练习核心记忆闪卡</button>' : '') +
                 '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="sources">查阅一手文献档案库</button>' +
               '</div>' +
@@ -1315,22 +1437,71 @@ def generate_html_string(payload: dict) -> str:
     }}
 
     function renderRecallView() {{
+      const hasQuiz = Boolean((PORTAL.quiz_parsed && PORTAL.quiz_parsed.length) || PORTAL.quiz_html);
+      const hasFc = Boolean((PORTAL.flashcards_parsed && PORTAL.flashcards_parsed.length) || PORTAL.flashcards_html);
       let content = "";
-      if (state.recallTab === "quiz" && PORTAL.quiz_html) {{
+      if (state.recallTab === "quiz" && PORTAL.quiz_parsed && PORTAL.quiz_parsed.length) {{
+        let answered = 0, correctCnt = 0;
+        PORTAL.quiz_parsed.forEach(function (q, qi) {{
+          if (state.quizPicked[qi] !== undefined) {{
+            answered++;
+            if (state.quizPicked[qi] === q.answer) correctCnt++;
+          }}
+        }});
+        const letters = ["A", "B", "C", "D", "E"];
+        content =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:13.5px;">' +
+            '<span>生活情景实战闯关（离线即点即判 · 共 <strong>' + PORTAL.quiz_parsed.length + '</strong> 题）</span>' +
+            '<span style="font-family:var(--mono);color:var(--cobalt);font-weight:700;">当前得分：' + correctCnt + ' / ' + PORTAL.quiz_parsed.length + '（已作答 ' + answered + ' 题）</span>' +
+          '</div>' +
+          '<div class="quiz-list">' +
+            PORTAL.quiz_parsed.map(function (q, qi) {{
+              const picked = state.quizPicked[qi];
+              const done = picked !== undefined;
+              return '<article class="quiz-card">' +
+                '<div class="quiz-q"><span style="font-family:var(--mono);color:var(--cobalt);margin-right:8px;">Q' + (qi + 1) + '.</span>' + esc(q.question) + '</div>' +
+                '<div class="quiz-opts">' +
+                  q.options.map(function (opt, oi) {{
+                    let cls = "quiz-opt";
+                    let badge = letters[oi] || String(oi + 1);
+                    if (done) {{
+                      if (oi === q.answer) {{ cls += " correct"; badge = "✓ " + badge; }}
+                      else if (oi === picked) {{ cls += " wrong"; badge = "✗ " + badge; }}
+                    }}
+                    return '<button type="button" class="' + cls + '" data-qz="' + qi + ':' + oi + '">' +
+                      '<span style="font-family:var(--mono);font-weight:700;min-width:34px;color:var(--cobalt);">' + esc(badge) + '</span>' +
+                      '<span>' + esc(opt) + '</span>' +
+                    '</button>';
+                  }}).join("") +
+                '</div>' +
+                (done && q.hint ? '<div class="quiz-hint"><strong>科学解析：</strong>' + esc(q.hint) + '</div>' : '') +
+              '</article>';
+            }}).join("") +
+          '</div>';
+      }} else if (state.recallTab === "quiz" && PORTAL.quiz_html) {{
         content = '<iframe class="sheet-frame" src="' + esc(PORTAL.quiz_html) + '" title="情景闯关自测"></iframe>';
-      }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_html) {{
-        content = '<iframe class="sheet-frame" src="' + esc(PORTAL.flashcards_html) + '" title="核心概念记忆闪卡"></iframe>';
-      }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_parsed.length) {{
-        content = '<p style="font-size:13.5px;color:var(--ink-2);margin-bottom:14px;">点击任意卡片翻转查看通俗原理解析：</p><div class="fc-grid">' +
+      }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_parsed && PORTAL.flashcards_parsed.length) {{
+        const flippedCount = Object.keys(state.fcFlipped).filter(function (k) {{ return state.fcFlipped[k]; }}).length;
+        content =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13.5px;color:var(--ink-2);">' +
+            '<span>点击任意卡片翻转查看原理解析（离线全量收录 <strong>' + PORTAL.flashcards_parsed.length + '</strong> 张高频记忆卡）：</span>' +
+            '<span style="font-family:var(--mono);color:var(--cobalt);font-weight:600;">已翻阅 ' + flippedCount + ' / ' + PORTAL.flashcards_parsed.length + ' 张</span>' +
+          '</div>' +
+          '<div class="fc-grid">' +
           PORTAL.flashcards_parsed.map(function (c, idx) {{
             const flipped = Boolean(state.fcFlipped[idx]);
-            return '<button type="button" class="fc-item" data-fc="' + idx + '">' +
-              '<div style="font-size:14px; font-weight:' + (flipped ? '400' : '600') + '; color:' + (flipped ? 'var(--ink-2)' : 'var(--ink)') + ';">' +
-                esc(flipped ? c.back : c.front) +
+            return '<button type="button" class="fc-item' + (flipped ? ' flipped' : '') + '" data-fc="' + idx + '">' +
+              '<div>' +
+                '<div style="font-family:var(--mono);font-size:11px;color:var(--cobalt);font-weight:700;margin-bottom:6px;">CARD #' + (idx + 1 < 10 ? '0' + (idx + 1) : (idx + 1)) + (flipped ? ' · 答案与解析' : ' · 核心问题') + '</div>' +
+                '<div style="font-size:14.2px; line-height:1.6; font-weight:' + (flipped ? '500' : '600') + '; color:var(--ink);">' +
+                  esc(flipped ? c.back : c.front) +
+                '</div>' +
               '</div>' +
-              '<div class="nav-count" style="color:var(--cobalt);">' + (flipped ? '点击翻回问题' : '点击查看答案解析') + '</div>' +
+              '<div class="nav-count" style="color:var(--cobalt);font-weight:600;">' + (flipped ? '↺ 点击翻回问题' : '☞ 点击翻转查看答案') + '</div>' +
             '</button>';
           }}).join("") + '</div>';
+      }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_html) {{
+        content = '<iframe class="sheet-frame" src="' + esc(PORTAL.flashcards_html) + '" title="核心概念记忆闪卡"></iframe>';
       }} else {{
         content = '<div class="ledger-scroll"><table class="ledger-table">' +
           '<thead><tr><th>整理入库的一手权威指南与核心参考资料</th><th>类型</th><th>体积</th><th>本地查看</th></tr></thead>' +
@@ -1341,10 +1512,10 @@ def generate_html_string(payload: dict) -> str:
       }}
 
       return '' +
-        '<header class="stage-header"><h1>主动回忆自测与一手资料档案库</h1><p class="stage-lead">完成情景自测与重点记忆闪卡，并可随时翻阅全部入库的一手权威资料。</p></header>' +
+        '<header class="stage-header"><h1>主动回忆自测与一手资料档案库</h1><p class="stage-lead">完成情景闯关自测与重点记忆闪卡（100% 离线原生交互），并可随时翻阅全部入库的一手权威资料。</p></header>' +
         '<div class="subbar"><div class="switcher">' +
-          (PORTAL.quiz_html ? '<button type="button" class="sw-btn' + (state.recallTab === "quiz" ? ' active' : '') + '" data-rtab="quiz">情景闯关自测</button>' : '') +
-          ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? '<button type="button" class="sw-btn' + (state.recallTab === "flashcards" ? ' active' : '') + '" data-rtab="flashcards">核心概念记忆闪卡</button>' : '') +
+          (hasQuiz ? '<button type="button" class="sw-btn' + (state.recallTab === "quiz" ? ' active' : '') + '" data-rtab="quiz">情景闯关自测' + (PORTAL.quiz_parsed && PORTAL.quiz_parsed.length ? ' (' + PORTAL.quiz_parsed.length + '题)' : '') + '</button>' : '') +
+          (hasFc ? '<button type="button" class="sw-btn' + (state.recallTab === "flashcards" ? ' active' : '') + '" data-rtab="flashcards">核心记忆闪卡' + (PORTAL.flashcards_parsed && PORTAL.flashcards_parsed.length ? ' (' + PORTAL.flashcards_parsed.length + '张)' : '') + '</button>' : '') +
           '<button type="button" class="sw-btn' + (state.recallTab === "sources" ? ' active' : '') + '" data-rtab="sources">一手文献档案库 (' + PORTAL.sources.length + ')</button>' +
         '</div></div>' + content;
     }}
@@ -1422,6 +1593,13 @@ def generate_html_string(payload: dict) -> str:
           renderStage();
         }});
       }});
+      stage.querySelectorAll("[data-qz]").forEach(function (b) {{
+        b.addEventListener("click", function () {{
+          const parts = b.getAttribute("data-qz").split(":");
+          state.quizPicked[Number(parts[0])] = Number(parts[1]);
+          renderStage();
+        }});
+      }});
     }}
 
     try {{
@@ -1433,6 +1611,15 @@ def generate_html_string(payload: dict) -> str:
       if (params.get("theme") === "night") {{
         state.theme = "night";
         document.documentElement.setAttribute("data-theme", "night");
+      }}
+      if (params.get("flipCards")) {{
+        params.get("flipCards").split(",").forEach(function (idx) {{ state.fcFlipped[idx.trim()] = true; }});
+      }}
+      if (params.get("answerQuiz")) {{
+        params.get("answerQuiz").split(",").forEach(function (idx) {{
+          const qi = Number(idx.trim());
+          if (PORTAL.quiz_parsed && PORTAL.quiz_parsed[qi]) state.quizPicked[qi] = PORTAL.quiz_parsed[qi].answer;
+        }});
       }}
       if (params.get("demoTime")) {{
         window.__demoTime = params.get("demoTime");
@@ -1503,6 +1690,7 @@ def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, 
     ledger_label = "食材营养速查表" if preset == "emerald" and any(k in title for k in ("食", "脂", "营养")) else "核心数据对比速查表"
 
     flashcards_parsed = parse_flashcards_md(assets["flashcards_md"])
+    quiz_parsed = parse_quiz_md(assets["quiz_md"])
 
     tutorials_list = [
         {"name": clean_display_name(p.stem)[:36], "rel": rel_path(p, project_dir)}
@@ -1551,6 +1739,7 @@ def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, 
         "flashcards_html": rel_path(assets["flashcards_html"], project_dir),
         "flashcards_parsed": flashcards_parsed,
         "quiz_html": rel_path(assets["quiz_html"], project_dir),
+        "quiz_parsed": quiz_parsed,
         "mindmap": mindmap_data,
         "table_rows": table_rows,
         "reports": rendered_reports,
@@ -1608,7 +1797,9 @@ def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, 
             "slides_pdf": bool(assets["slides_pdf"]),
             "slides_pptx": bool(assets["slides_pptx"]),
             "flashcards": bool(assets["flashcards_html"] or flashcards_parsed),
-            "quiz": bool(assets["quiz_html"]),
+            "flashcards_count": len(flashcards_parsed),
+            "quiz": bool(assets["quiz_html"] or quiz_parsed),
+            "quiz_count": len(quiz_parsed),
             "primary_sources": len(sources_list),
         },
     }
