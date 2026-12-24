@@ -1,0 +1,23 @@
+# OS & Editor noise
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local generated learning portals & NotebookLM exports (root-level workspaces)
+/*-studio/
+/*-learning-studio/
+/portal_output/
+/artifacts/
+*.cookies.json
+.env
+.env.*

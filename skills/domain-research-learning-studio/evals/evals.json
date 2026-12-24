@@ -1,0 +1,46 @@
+{
+  "skill_name": "domain-research-learning-studio",
+  "trigger_eval_set": {
+    "should_trigger": [
+      "帮我深度调研一下 WebAssembly 组件模型与边缘计算生态，新建一个专属 @Gemini Notebook 把核心官方文档导入进去，出一份选型报告，再调用 Notebook 所有功能生成播客、视频、PPT、漫画、脑图和交互教程，最后下载到本地整合成一个精美的学习网页。",
+      "Research the 2026 Rust async runtime and actor ecosystem from primary GitHub docs and papers, create a dedicated Gemini Notebook, delegate subagents to generate all 11 NotebookLM Studio teaching materials for a Go developer, and merge everything locally into a single HTML learning portal.",
+      "我对量化交易回测引擎还不熟，请帮我做一次系统的一手调研并建立专属 NotebookLM 知识库，把报告以及 Sites、Slide Deck、Audio、Video、Comics、Infographic、Quiz 等全套教学资料都做出来，并打包成一个本地一站式学习门户页面。",
+      "围绕企业级 MCP 安全网关与零信任架构做一次多源三角调研，建一个新 Gemini 笔记本沉淀资料，按由浅入深四阶课程调用全部 Studio 能力下载到本地并融合成一个统一网页。",
+      "Deep-dive into modern Solid-State Battery manufacturing bottlenecks, curate primary papers into a new @Gemini Notebook, write an evergreen synthesis report, run all Studio learning generators, and build a unified local HTML hub.",
+      "帮我针对 eBPF 网络可观测性做一个从调研、建 Gemini Notebook、写总结报告到生成全种类辅助教学资料（含播客、视频、PPT、漫画、闪卡、测验）并整合成单个本地网页的完整学习包。",
+      "Turn primary research on local multimodal VLMs into a new NotebookLM workspace, use subagents to optimize prompts for every Studio feature, download all artifacts, and fuse them into one local interactive portal.",
+      "我想系统入门联邦学习与隐私计算，请走完整调研建库流程：采集一手论文与开源文档入库 @Gemini Notebook，产出报告和全套 11 种 Studio 辅助教材，最后在本地生成一个融合所有内容的统一网页。"
+    ],
+    "should_not_trigger": [
+      "帮我在现有的 `[KB] PostgreSQL Internals` 笔记本里查一下 MVCC 快照可见性判断的规则。",
+      "Fix the TypeScript type mismatch in `src/components/Navbar.tsx` and run `npm test`.",
+      "帮我把这段 300 字的中文产品介绍翻译成地道英文。",
+      "What is the current stock price of NVIDIA today?",
+      "帮我优化一下这段客服机器人的 System Prompt，让它不要乱承诺退款。",
+      "Write a 6-second Veo 3 video prompt showing a steaming espresso cup at sunrise.",
+      "帮我把电脑 Downloads 目录里超过 30 天的临时安装包列出来。",
+      "在 Google Calendar 里帮我建一个明天下午三点的代码评审日程。"
+    ]
+  },
+  "functional_eval_cases": [
+    {
+      "id": "case_01_bootstrap_and_skill_deps",
+      "prompt": "Check all CLI and companion skill dependencies for domain-research-learning-studio and auto-install any missing companion skills.",
+      "verifier_command": "python3 scripts/bootstrap_deps.py --install --skip-auth-check",
+      "assertions": [
+        "Exit code is 0 or JSON output parses cleanly without traceback",
+        "All 6 companion skills (`deep-research-triangulator`, `prompt-optimizer`, `veo-3-prompter`, `cinematic-video-prompt`, `notebooklm-knowledge-engine`, `nlm-cli`) are reported in `companion_skills.present`"
+      ]
+    },
+    {
+      "id": "case_02_unified_local_portal_fusion",
+      "prompt": "Given a local project folder with downloaded NotebookLM Studio artifacts (MindMap JSON, Infographic PNG, Comic PDF, Audio M4A, Video MP4, SlideDeck PDF/PPTX, Sites HTML, DataTable XLSX, Flashcards HTML, Quiz HTML, and Markdown reports), fuse everything into one unified local HTML portal.",
+      "verifier_command": "python3 scripts/build_learning_portal.py --project-dir <project_dir> --title 'Test Portal'",
+      "assertions": [
+        "`<project_dir>/index.html` exists and is non-empty",
+        "JSON output reports `status: OK`",
+        " sticky podcast `<audio>` bar, interactive Mind Map JSON renderer, XLSX table rows, and embedded tutorial/slides/quiz tabs are present without external CDN links"
+      ]
+    }
+  ]
+}

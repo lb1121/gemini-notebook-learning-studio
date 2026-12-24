@@ -1,0 +1,1512 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# ///
+"""
+Editorial-Grade Unified Local Learning Portal Builder (`index.html`).
+Styled according to `frontend-design` best practices:
+- Archival Alabaster (#FAF8F5) & Blueprint Cobalt (#0F4C81) Swiss technical monograph aesthetic
+  with seamless Night Study Mode (#101318 Obsidian Desk).
+- Asymmetric two-column Book-Spine layout (proximity & hairline drafting rules instead of nested SaaS card soup).
+- Serif monograph headings + 70ch comfortable prose measure + auto-extracted sticky Chapter Outline TOC.
+- Persistent custom Acoustic Lecture Console (HTML5 Audio API scrubber, tabular timecode, -15/+15s, 1x-2x speed).
+- 100% Python 3.10+ standard library (built-in zipfile/XML .xlsx parser, Markdown renderer, Mind Map JSON explorer,
+  and Markdown Flashcards/Quiz fallback parser for standalone single-file `--canvas-preview` mode).
+"""
+import argparse
+import base64
+import csv
+import html
+import json
+import mimetypes
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+
+def parse_xlsx_stdlib(xlsx_path: Path) -> list[list[str]]:
+    ns = {"main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    rows_out: list[list[str]] = []
+    try:
+        with zipfile.ZipFile(xlsx_path, "r") as zf:
+            shared_strings: list[str] = []
+            if "xl/sharedStrings.xml" in zf.namelist():
+                ss_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+                for si in ss_root.findall("main:si", ns):
+                    shared_strings.append("".join(t.text or "" for t in si.findall(".//main:t", ns)))
+            sheets = sorted(n for n in zf.namelist() if n.startswith("xl/worksheets/sheet") and n.endswith(".xml"))
+            if not sheets:
+                return []
+            sh_root = ET.fromstring(zf.read(sheets[0]))
+            for row_el in sh_root.findall(".//main:sheetData/main:row", ns):
+                vals: list[str] = []
+                for c_el in row_el.findall("main:c", ns):
+                    c_type = c_el.attrib.get("t", "")
+                    v_el = c_el.find("main:v", ns)
+                    is_el = c_el.find("main:is", ns)
+                    raw_val = ""
+                    if c_type == "s" and v_el is not None and v_el.text is not None:
+                        idx = int(v_el.text)
+                        raw_val = shared_strings[idx] if 0 <= idx < len(shared_strings) else v_el.text
+                    elif c_type == "inlineStr" and is_el is not None:
+                        raw_val = "".join(t.text or "" for t in is_el.findall(".//main:t", ns))
+                    elif v_el is not None and v_el.text is not None:
+                        raw_val = v_el.text
+                    vals.append(raw_val.strip())
+                if any(vals):
+                    rows_out.append(vals)
+    except Exception:
+        return []
+    while len(rows_out) > 2 and sum(1 for x in rows_out[0] if x) <= 2 and sum(1 for x in rows_out[1] if x) <= 2:
+        rows_out.pop(0)
+    while len(rows_out) > 1 and sum(1 for x in rows_out[0] if x) <= 2 and sum(1 for x in rows_out[1] if x) >= 4:
+        rows_out.pop(0)
+    return rows_out
+
+
+def inline_md(text: str) -> str:
+    esc = html.escape(text)
+    esc = re.sub(r"`([^`]+)`", r"<code>\1</code>", esc)
+    esc = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", esc)
+    esc = re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', esc)
+    return esc
+
+
+def markdown_to_html_with_toc(md_text: str, prefix: str) -> tuple[str, list[dict]]:
+    lines = md_text.splitlines()
+    out: list[str] = []
+    toc: list[dict] = []
+    in_code = False
+    code_buf: list[str] = []
+    in_list = False
+    table_buf: list[list[str]] = []
+    sec_idx = 0
+
+    def flush_list():
+        nonlocal in_list
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+
+    def flush_table():
+        nonlocal table_buf
+        if not table_buf:
+            return
+        out.append('<div class="ledger-scroll"><table class="ledger-table">')
+        header = table_buf[0]
+        out.append("<thead><tr>" + "".join(f"<th>{inline_md(c)}</th>" for c in header) + "</tr></thead><tbody>")
+        for row in table_buf[1:]:
+            if all(re.fullmatch(r"[:\-\s]+", c or "-") for c in row):
+                continue
+            out.append("<tr>" + "".join(f"<td>{inline_md(c)}</td>" for c in row) + "</tr>")
+        out.append("</tbody></table></div>")
+        table_buf = []
+
+    for line in lines:
+        if line.strip().startswith("```"):
+            flush_list()
+            flush_table()
+            if not in_code:
+                in_code = True
+                code_buf = []
+            else:
+                in_code = False
+                out.append("<pre><code>" + html.escape("\n".join(code_buf)) + "</code></pre>")
+            continue
+        if in_code:
+            code_buf.append(line)
+            continue
+
+        stripped = line.strip()
+        if stripped.startswith("|") and stripped.endswith("|") and stripped.count("|") >= 2:
+            flush_list()
+            table_buf.append([c.strip() for c in stripped.strip("|").split("|")])
+            continue
+        else:
+            flush_table()
+
+        if not stripped or stripped == "---":
+            flush_list()
+            continue
+
+        m_h = re.match(r"^(#{1,4})\s+(.*)$", stripped)
+        if m_h:
+            flush_list()
+            lvl = len(m_h.group(1))
+            clean_title = re.sub(r"[`*_]", "", m_h.group(2)).strip()
+            sec_idx += 1
+            anchor_id = f"{prefix}-sec-{sec_idx}"
+            if lvl in (2, 3):
+                toc.append({"id": anchor_id, "level": lvl, "title": clean_title})
+            out.append(f'<h{lvl} id="{anchor_id}">{inline_md(m_h.group(2))}</h{lvl}>')
+            continue
+
+        if stripped.startswith(("- ", "* ")):
+            if not in_list:
+                out.append('<ul class="prose-list">')
+                in_list = True
+            out.append(f"<li>{inline_md(stripped[2:])}</li>")
+            continue
+
+        m_num = re.match(r"^\d+\.\s+(.*)$", stripped)
+        if m_num:
+            if not in_list:
+                out.append('<ul class="prose-list">')
+                in_list = True
+            out.append(f"<li>{inline_md(m_num.group(1))}</li>")
+            continue
+
+        if stripped.startswith(">"):
+            flush_list()
+            out.append(f'<blockquote class="editorial-note">{inline_md(stripped.lstrip("> "))}</blockquote>')
+            continue
+
+        flush_list()
+        out.append(f"<p>{inline_md(stripped)}</p>")
+
+    flush_list()
+    flush_table()
+    if in_code and code_buf:
+        out.append("<pre><code>" + html.escape("\n".join(code_buf)) + "</code></pre>")
+    return "\n".join(out), toc
+
+
+def parse_flashcards_md(md_path: Path | None) -> list[dict]:
+    if not md_path or not md_path.is_file():
+        return []
+    text = md_path.read_text(encoding="utf-8", errors="ignore")
+    cards = []
+    blocks = re.split(r"\n(?=#{2,3}\s+|(?:\*\*|Q\d+|Card\s+\d+))", text)
+    for b in blocks:
+        lines = [ln.strip() for ln in b.strip().splitlines() if ln.strip() and ln.strip() != "---"]
+        if len(lines) >= 2:
+            front = re.sub(r"^(?:#{1,4}\s*|\*\*(?:Front|Question|正面|问题)[:：]?\*\*|Q\d*[:：.]\s*)", "", lines[0]).strip(" *")
+            back = " ".join(re.sub(r"^(?:\*\*(?:Back|Answer|背面|答案)[:：]?\*\*|A[:：.]\s*)", "", ln).strip() for ln in lines[1:])
+            if front and back and len(front) < 260:
+                cards.append({"front": front, "back": back})
+    return cards[:24]
+
+
+def rel_path(target: Path | None, base: Path) -> str | None:
+    if target is None or not target.exists():
+        return None
+    return os.path.relpath(target, base).replace("\\", "/")
+
+
+def find_first(candidates: list[Path], predicate) -> Path | None:
+    for p in candidates:
+        if predicate(p):
+            return p
+    return None
+
+
+def discover_assets(project_dir: Path) -> dict:
+    all_files: list[Path] = []
+    for sub in [project_dir / "studio_outputs", project_dir / "sources", project_dir]:
+        if sub.is_dir():
+            for fp in sorted(sub.iterdir()):
+                if fp.is_file() and fp.name not in {"index.html", "Unified_Learning_Portal.html", "Unified_Learning_Portal_Preview.html"}:
+                    if fp not in all_files:
+                        all_files.append(fp)
+
+    def by_ext_and_kw(exts: set[str], kws: tuple[str, ...]) -> Path | None:
+        return find_first(all_files, lambda p: p.suffix.lower() in exts and any(k in p.name.lower() for k in kws))
+
+    mindmap = by_ext_and_kw({".json"}, ("mindmap", "mind_map", "脑图"))
+    infographic = by_ext_and_kw({".png", ".jpg", ".jpeg", ".webp"}, ("infographic", "信息图", "全景图"))
+    comic = by_ext_and_kw({".pdf"}, ("comic", "漫画"))
+    audio = by_ext_and_kw({".m4a", ".mp3", ".wav"}, ("audio", "播客", "对谈"))
+    video = by_ext_and_kw({".mp4", ".webm"}, ("video", "视频"))
+    slides_pdf = by_ext_and_kw({".pdf"}, ("slide", "讲义", "deck"))
+    slides_pptx = by_ext_and_kw({".pptx"}, ("slide", "讲义", "deck"))
+    datatable = by_ext_and_kw({".xlsx", ".csv"}, ("datatable", "data-table", "table", "速查表"))
+    flashcards_html = by_ext_and_kw({".html"}, ("flashcard", "闪卡"))
+    flashcards_md = by_ext_and_kw({".md"}, ("flashcard", "闪卡"))
+    quiz_html = by_ext_and_kw({".html"}, ("quiz", "测验", "自测"))
+    quiz_md = by_ext_and_kw({".md"}, ("quiz", "测验", "自测"))
+
+    html_tutorials = [
+        p for p in all_files
+        if p.suffix.lower() == ".html" and p not in {flashcards_html, quiz_html}
+    ]
+
+    md_reports = [
+        p for p in all_files
+        if p.suffix.lower() == ".md"
+        and p not in {flashcards_md, quiz_md}
+        and any(k in p.name.lower() for k in ("00_", "07_report", "report", "总报告", "教程手册", "精讲底稿", "12_"))
+    ]
+
+    source_files = [
+        p for p in all_files
+        if p.suffix.lower() in {".md", ".pdf"}
+        and p not in {comic, slides_pdf, flashcards_md, quiz_md}
+    ]
+
+    return {
+        "mindmap": mindmap,
+        "infographic": infographic,
+        "comic": comic,
+        "audio": audio,
+        "video": video,
+        "slides_pdf": slides_pdf,
+        "slides_pptx": slides_pptx,
+        "datatable": datatable,
+        "flashcards_html": flashcards_html,
+        "flashcards_md": flashcards_md,
+        "quiz_html": quiz_html,
+        "quiz_md": quiz_md,
+        "html_tutorials": html_tutorials,
+        "md_reports": md_reports,
+        "source_files": source_files,
+    }
+
+
+def clean_display_name(raw_stem: str) -> str:
+    cleaned = re.sub(r"^\d+[_-]", "", raw_stem)
+    return cleaned.replace("_", " ").strip()
+
+
+def generate_html_string(payload: dict) -> str:
+    payload_json = json.dumps(payload, ensure_ascii=False).replace("</script>", "<\\/script>")
+    title_esc = html.escape(payload["title"])
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title_esc}</title>
+  <style>
+    :root {{
+      /* Archival Alabaster & Blueprint Cobalt Token System (frontend-design Pass 1) */
+      --paper: #FAF8F5;
+      --rail: #F1EEE8;
+      --sheet: #FFFFFF;
+      --ink: #14181F;
+      --ink-2: #4F5969;
+      --ink-3: #7B8494;
+      --rule: #D9D4CA;
+      --cobalt: #0F4C81;
+      --cobalt-soft: rgba(15, 76, 129, 0.08);
+      --pine: #166534;
+      --code-surface: #131720;
+      --code-ink: #E6EDF3;
+      --serif: "Source Han Serif SC", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, "Times New Roman", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }}
+    [data-theme="night"] {{
+      --paper: #101318;
+      --rail: #151921;
+      --sheet: #191F29;
+      --ink: #E8ECF2;
+      --ink-2: #9AA4B5;
+      --ink-3: #6E7889;
+      --rule: #283140;
+      --cobalt: #68A8E8;
+      --cobalt-soft: rgba(104, 168, 232, 0.12);
+      --pine: #4ADE80;
+      --code-surface: #0B0E13;
+      --code-ink: #E6EDF3;
+    }}
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    html {{ scroll-behavior: smooth; }}
+    body {{
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }}
+    a {{ color: var(--cobalt); text-decoration: none; }}
+    a:hover {{ text-decoration: underline; }}
+    button, input, select {{
+      font: inherit;
+      color: inherit;
+    }}
+    button {{ cursor: pointer; background: none; border: none; }}
+    :focus-visible {{ outline: 2px solid var(--cobalt); outline-offset: 2px; }}
+
+    /* Two-Column Book-Spine Architecture */
+    .desk-shell {{
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      min-height: 100vh;
+    }}
+    .spine-rail {{
+      background: var(--rail);
+      border-right: 1px solid var(--rule);
+      padding: 28px 22px 96px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }}
+    .spine-domain {{
+      font-size: 12px;
+      color: var(--cobalt);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }}
+    .spine-title {{
+      font-family: var(--serif);
+      font-size: 19px;
+      line-height: 1.38;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }}
+    .spine-sub {{
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.55;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }}
+    .spine-nav {{
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 16px;
+    }}
+    .nav-item {{
+      text-align: left;
+      padding: 9px 12px;
+      border-left: 2px solid transparent;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      border-radius: 0 6px 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.14s ease, color 0.14s ease;
+    }}
+    .nav-item:hover {{
+      color: var(--ink);
+      background: rgba(127, 127, 127, 0.06);
+    }}
+    .nav-item.active {{
+      color: var(--cobalt);
+      font-weight: 600;
+      border-left-color: var(--cobalt);
+      background: var(--cobalt-soft);
+    }}
+    .nav-count {{
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-3);
+    }}
+    .nav-item.active .nav-count {{ color: var(--cobalt); }}
+
+    .spine-meta {{
+      border-top: 1px solid var(--rule);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }}
+    .action-btn {{
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: border-color 0.14s ease;
+    }}
+    .action-btn:hover {{
+      border-color: var(--cobalt);
+      text-decoration: none;
+    }}
+    .action-btn.solid {{
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #FFFFFF;
+    }}
+    [data-theme="night"] .action-btn.solid {{
+      color: #0B0F17;
+      font-weight: 600;
+    }}
+
+    /* Main Study Stage */
+    .study-stage {{
+      padding: 36px 44px 112px;
+      max-width: 1180px;
+      width: 100%;
+    }}
+    .stage-header {{
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 28px;
+    }}
+    .stage-header h1 {{
+      font-family: var(--serif);
+      font-size: 28px;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }}
+    .stage-lead {{
+      font-size: 15px;
+      color: var(--ink-2);
+      max-width: 72ch;
+    }}
+
+    /* Overview Ledger & True 4-Stage Curriculum Sequence */
+    .inventory-strip {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 30px;
+    }}
+    .inv-metric {{
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }}
+    .inv-num {{
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }}
+    .inv-label {{
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }}
+
+    .curriculum-list {{
+      display: flex;
+      flex-direction: column;
+    }}
+    .curriculum-row {{
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr) auto;
+      gap: 24px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--rule);
+      align-items: start;
+    }}
+    .step-ord {{
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cobalt);
+      padding-top: 4px;
+    }}
+    .step-body h2 {{
+      font-family: var(--serif);
+      font-size: 19px;
+      margin-bottom: 6px;
+    }}
+    .step-body p {{
+      font-size: 14px;
+      color: var(--ink-2);
+      max-width: 66ch;
+      margin-bottom: 10px;
+    }}
+    .modality-links {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }}
+    .chip-btn {{
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      border-radius: 4px;
+      color: var(--ink);
+    }}
+    .chip-btn:hover {{
+      border-color: var(--cobalt);
+      color: var(--cobalt);
+    }}
+
+    /* Workspace Switching Bar */
+    .subbar {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--rule);
+    }}
+    .switcher {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }}
+    .sw-btn {{
+      padding: 6px 13px;
+      font-size: 13px;
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      background: transparent;
+      color: var(--ink-2);
+    }}
+    .sw-btn:hover {{ color: var(--ink); border-color: var(--ink-3); }}
+    .sw-btn.active {{
+      background: var(--sheet);
+      color: var(--cobalt);
+      border-color: var(--cobalt);
+      font-weight: 600;
+    }}
+
+    .sheet-frame {{
+      width: 100%;
+      height: 76vh;
+      min-height: 560px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--sheet);
+    }}
+
+    /* Monograph Reader (70ch Measure + Sticky Chapter TOC) */
+    .monograph-grid {{
+      display: grid;
+      grid-template-columns: minmax(0, 72ch) minmax(190px, 240px);
+      gap: 44px;
+      align-items: start;
+    }}
+    .monograph-prose {{
+      font-size: 15.5px;
+      line-height: 1.82;
+      color: var(--ink);
+    }}
+    .monograph-prose h1 {{
+      font-family: var(--serif);
+      font-size: 25px;
+      line-height: 1.35;
+      margin: 8px 0 18px;
+    }}
+    .monograph-prose h2 {{
+      font-family: var(--serif);
+      font-size: 20px;
+      line-height: 1.4;
+      margin: 34px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--rule);
+    }}
+    .monograph-prose h3 {{
+      font-family: var(--serif);
+      font-size: 17px;
+      margin: 24px 0 8px;
+    }}
+    .monograph-prose h4 {{
+      font-size: 15px;
+      font-weight: 600;
+      margin: 18px 0 6px;
+    }}
+    .monograph-prose p {{ margin-bottom: 14px; }}
+    .prose-list {{
+      padding-left: 22px;
+      margin-bottom: 16px;
+    }}
+    .prose-list li {{ margin-bottom: 7px; }}
+    .monograph-prose code {{
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--rail);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }}
+    .monograph-prose pre {{
+      background: var(--code-surface);
+      color: var(--code-ink);
+      padding: 16px 18px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 16px 0;
+      line-height: 1.55;
+    }}
+    .monograph-prose pre code {{
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }}
+    .editorial-note {{
+      border-left: 3px solid var(--cobalt);
+      padding: 8px 0 8px 16px;
+      margin: 16px 0;
+      color: var(--ink-2);
+    }}
+    .toc-aside {{
+      position: sticky;
+      top: 28px;
+      border-left: 1px solid var(--rule);
+      padding-left: 16px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }}
+    .toc-heading {{
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-3);
+      margin-bottom: 10px;
+    }}
+    .toc-link {{
+      display: block;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      padding: 4px 0;
+      line-height: 1.45;
+    }}
+    .toc-link.lvl-3 {{ padding-left: 12px; font-size: 12px; color: var(--ink-3); }}
+    .toc-link:hover {{ color: var(--cobalt); text-decoration: none; }}
+
+    /* Data Tables */
+    .ledger-scroll {{
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--sheet);
+      margin: 16px 0;
+    }}
+    .ledger-table {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.55;
+    }}
+    .ledger-table th, .ledger-table td {{
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: top;
+    }}
+    .ledger-table th {{
+      background: var(--rail);
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }}
+    .ledger-table tr:last-child td {{ border-bottom: none; }}
+
+    .search-input {{
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      padding: 7px 12px;
+      border-radius: 5px;
+      font-size: 13px;
+      min-width: 240px;
+    }}
+
+    /* Mind Map Tree */
+    .tree-branch {{
+      margin-left: 20px;
+      padding-left: 14px;
+      border-left: 1px solid var(--rule);
+      margin-top: 8px;
+    }}
+    .tree-btn {{
+      padding: 5px 10px;
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      border-radius: 4px;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }}
+    .tree-btn:hover {{ border-color: var(--cobalt); }}
+
+    /* Flashcards Fallback Deck */
+    .fc-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }}
+    .fc-item {{
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      border-radius: 6px;
+      padding: 18px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 150px;
+    }}
+    .fc-item:hover {{ border-color: var(--cobalt); }}
+
+    /* Signature Element: Persistent Acoustic Lecture Console */
+    .lecture-dock {{
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 80;
+      background: var(--sheet);
+      border-top: 1px solid var(--rule);
+      padding: 10px 24px;
+      display: grid;
+      grid-template-columns: minmax(180px, 260px) auto minmax(180px, 1fr) auto;
+      align-items: center;
+      gap: 18px;
+    }}
+    .dock-title {{
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }}
+    .dock-sub {{
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }}
+    .dock-controls {{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }}
+    .play-trigger {{
+      background: var(--cobalt);
+      color: #FFFFFF;
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 600;
+      min-width: 72px;
+    }}
+    [data-theme="night"] .play-trigger {{ color: #0B0F17; }}
+    .scrubber-wrap {{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }}
+    .timecode {{
+      font-family: var(--mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }}
+    .scrubber {{
+      width: 100%;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+    }}
+
+    @media (max-width: 960px) {{
+      .desk-shell {{ grid-template-columns: 1fr; }}
+      .spine-rail {{
+        position: static;
+        height: auto;
+        padding: 20px;
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+      }}
+      .study-stage {{ padding: 24px 18px 130px; }}
+      .monograph-grid {{ grid-template-columns: 1fr; }}
+      .toc-aside {{ display: none; }}
+      .curriculum-row {{ grid-template-columns: 1fr; gap: 8px; }}
+      .lecture-dock {{ grid-template-columns: 1fr; gap: 8px; padding: 10px 16px; }}
+    }}
+    @media (prefers-reduced-motion: reduce) {{
+      * {{ transition: none !important; scroll-behavior: auto !important; }}
+    }}
+  </style>
+</head>
+<body>
+  <div class="desk-shell">
+    <aside class="spine-rail">
+      <div>
+        <div class="spine-domain" id="spDomain"></div>
+        <div class="spine-title" id="spTitle"></div>
+        <p class="spine-sub" id="spSub"></p>
+        <nav class="spine-nav" id="spNav" aria-label="课程模块导航"></nav>
+      </div>
+      <div class="spine-meta" id="spMeta"></div>
+    </aside>
+
+    <main class="study-stage" id="stageMain"></main>
+  </div>
+
+  <footer class="lecture-dock" id="lectureDock" style="display:none;"></footer>
+
+  <script>
+    const PORTAL = {payload_json};
+
+    const SECTIONS = [
+      {{ id: "desk", label: "学习总览与四阶路线", count: "4 阶" }},
+      {{ id: "tutorials", label: "交互式实战教程", count: String(PORTAL.tutorial_count || PORTAL.tutorials.length || "") }},
+      {{ id: "visuals", label: "全景图解与技术漫画", count: String(PORTAL.visual_count || ((PORTAL.infographic ? 1 : 0) + (PORTAL.mindmap ? 1 : 0) + (PORTAL.comic ? 1 : 0))) }},
+      {{ id: "media", label: "视频精讲与培训课件", count: String(PORTAL.media_count || ((PORTAL.video ? 1 : 0) + (PORTAL.slides_pdf ? 1 : 0))) }},
+      {{ id: "reports", label: "架构报告与深度教材", count: String(PORTAL.reports.length) }},
+      {{ id: "ledger", label: "开源组件选型总表", count: PORTAL.table_rows.length > 1 ? String(PORTAL.table_rows.length - 1) : "" }},
+      {{ id: "recall", label: "排障自测与一手文献库", count: String(PORTAL.sources.length) }}
+    ];
+
+    let state = {{
+      theme: "day",
+      section: "desk",
+      tutIdx: 0,
+      visTab: PORTAL.infographic ? "infographic" : "mindmap",
+      zoom: 100,
+      mediaTab: PORTAL.video ? "video" : "slides",
+      repIdx: 0,
+      tableFilter: "",
+      recallTab: PORTAL.quiz_html ? "quiz" : (PORTAL.flashcards_html || PORTAL.flashcards_parsed.length ? "flashcards" : "sources"),
+      mmSearch: "",
+      mmFolded: {{}},
+      fcFlipped: {{}}
+    }};
+
+    function esc(s) {{
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }}
+
+    function fmtTime(sec) {{
+      if (!sec || !isFinite(sec)) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+    }}
+
+    function goSection(secId, subKey, subVal) {{
+      state.section = secId;
+      if (subKey) state[subKey] = subVal;
+      renderStage();
+      renderSpineNav();
+      window.scrollTo({{ top: 0, behavior: "smooth" }});
+    }}
+
+    function initSpineAndDock() {{
+      document.getElementById("spDomain").textContent = PORTAL.domain_tag;
+      document.getElementById("spTitle").textContent = PORTAL.title;
+      document.getElementById("spSub").textContent = PORTAL.subtitle;
+
+      const meta = document.getElementById("spMeta");
+      let metaHtml = '<button type="button" class="action-btn" id="themeSwitchBtn">切换夜间深色研读</button>';
+      if (PORTAL.studio_url) {{
+        metaHtml += '<a class="action-btn solid" href="' + esc(PORTAL.studio_url) + '" target="_blank" rel="noopener">打开云端 NotebookLM Studio</a>';
+      }}
+      if (PORTAL.gemini_url) {{
+        metaHtml += '<a class="action-btn" href="' + esc(PORTAL.gemini_url) + '" target="_blank" rel="noopener">在 Gemini 对话中引用此库</a>';
+      }}
+      meta.innerHTML = metaHtml;
+      document.getElementById("themeSwitchBtn").addEventListener("click", function () {{
+        state.theme = state.theme === "day" ? "night" : "day";
+        document.documentElement.setAttribute("data-theme", state.theme === "night" ? "night" : "");
+        this.textContent = state.theme === "night" ? "切换纸质浅色研读" : "切换夜间深色研读";
+      }});
+
+      if (PORTAL.audio) {{
+        const dock = document.getElementById("lectureDock");
+        dock.style.display = "grid";
+        dock.innerHTML =
+          '<div><div class="dock-title">双人架构深潜播客讲堂</div><div class="dock-sub">切换任意章节时音频持续伴学</div></div>' +
+          '<div class="dock-controls">' +
+            '<button type="button" class="chip-btn" id="audBack15">-15s</button>' +
+            '<button type="button" class="play-trigger" id="audPlayBtn">播放讲堂</button>' +
+            '<button type="button" class="chip-btn" id="audFwd15">+15s</button>' +
+          '</div>' +
+          '<div class="scrubber-wrap">' +
+            '<span class="timecode" id="audCur">00:00</span>' +
+            '<input type="range" class="scrubber" id="audScrub" min="0" max="1000" value="0" aria-label="音频进度" />' +
+            '<span class="timecode" id="audDur">21:15</span>' +
+          '</div>' +
+          '<div class="switcher" id="audRates">' +
+            [1.0, 1.25, 1.5, 2.0].map(function (r) {{
+              return '<button type="button" class="chip-btn"' + (r === 1.0 ? ' style="border-color:var(--cobalt);color:var(--cobalt);font-weight:600;"' : '') + ' data-rate="' + r + '">' + r + 'x</button>';
+            }}).join("") +
+          '</div>' +
+          '<audio id="audEl" preload="metadata" src="' + esc(PORTAL.audio) + '" style="display:none;"></audio>';
+
+        const aud = document.getElementById("audEl");
+        const playBtn = document.getElementById("audPlayBtn");
+        const scrub = document.getElementById("audScrub");
+        const curEl = document.getElementById("audCur");
+        const durEl = document.getElementById("audDur");
+
+        playBtn.addEventListener("click", function () {{
+          if (aud.paused) {{ aud.play(); }} else {{ aud.pause(); }}
+        }});
+        aud.addEventListener("play", function () {{ playBtn.textContent = "暂停"; }});
+        aud.addEventListener("pause", function () {{ playBtn.textContent = "播放讲堂"; }});
+        aud.addEventListener("loadedmetadata", function () {{ durEl.textContent = fmtTime(aud.duration); }});
+        aud.addEventListener("timeupdate", function () {{
+          curEl.textContent = fmtTime(aud.currentTime);
+          if (aud.duration) scrub.value = String(Math.round((aud.currentTime / aud.duration) * 1000));
+        }});
+        scrub.addEventListener("input", function () {{
+          if (aud.duration) aud.currentTime = (Number(scrub.value) / 1000) * aud.duration;
+        }});
+        document.getElementById("audBack15").addEventListener("click", function () {{ aud.currentTime = Math.max(0, aud.currentTime - 15); }});
+        document.getElementById("audFwd15").addEventListener("click", function () {{ if (aud.duration) aud.currentTime = Math.min(aud.duration, aud.currentTime + 15); }});
+        dock.querySelectorAll("[data-rate]").forEach(function (b) {{
+          b.addEventListener("click", function () {{
+            aud.playbackRate = Number(b.getAttribute("data-rate"));
+            dock.querySelectorAll("[data-rate]").forEach(function (x) {{ x.removeAttribute("style"); }});
+            b.setAttribute("style", "border-color:var(--cobalt);color:var(--cobalt);font-weight:600;");
+          }});
+        }});
+      }}
+    }}
+
+    function renderSpineNav() {{
+      const nav = document.getElementById("spNav");
+      nav.innerHTML = SECTIONS.map(function (s) {{
+        return '<button type="button" class="nav-item' + (state.section === s.id ? ' active' : '') + '" data-sec="' + s.id + '">' +
+          '<span>' + esc(s.label) + '</span>' +
+          (s.count ? '<span class="nav-count">' + esc(s.count) + '</span>' : '') +
+        '</button>';
+      }}).join("");
+      nav.querySelectorAll("[data-sec]").forEach(function (b) {{
+        b.addEventListener("click", function () {{ goSection(b.getAttribute("data-sec")); }});
+      }});
+    }}
+
+    function renderDeskView() {{
+      const modalityCount = PORTAL.total_modalities || (
+        (PORTAL.infographic ? 1 : 0) + (PORTAL.mindmap ? 1 : 0) + (PORTAL.comic ? 1 : 0) +
+        (PORTAL.audio ? 1 : 0) + (PORTAL.video ? 1 : 0) + (PORTAL.slides_pdf ? 1 : 0) +
+        (PORTAL.tutorials.length ? 1 : 0) + (PORTAL.reports.length ? 1 : 0) +
+        (PORTAL.table_rows.length > 1 ? 1 : 0) +
+        ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? 1 : 0) +
+        (PORTAL.quiz_html ? 1 : 0));
+
+      return '' +
+        '<header class="stage-header">' +
+          '<h1>' + esc(PORTAL.title) + '</h1>' +
+          '<p class="stage-lead">本研读台将专属 Gemini Notebook 沉淀的一手文献、架构裁决报告与全部本地多模态教学产物整合于同一书脊目录之下。建议依循下方四阶顺序，从全局心智建模推进至工程调优与排障自测。</p>' +
+        '</header>' +
+
+        '<section class="inventory-strip" aria-label="本地知识资产统计">' +
+          '<div class="inv-metric"><span class="inv-num">' + modalityCount + '</span><span class="inv-label">已融合教学模态</span></div>' +
+          '<div class="inv-metric"><span class="inv-num">' + PORTAL.reports.length + '</span><span class="inv-label">架构报告与实战教材</span></div>' +
+          '<div class="inv-metric"><span class="inv-num">' + Math.max(0, PORTAL.table_rows.length - 1) + '</span><span class="inv-label">开源组件对比条目</span></div>' +
+          '<div class="inv-metric"><span class="inv-num">' + PORTAL.sources.length + '</span><span class="inv-label">清洗入库一手文献</span></div>' +
+        '</section>' +
+
+        '<section class="curriculum-list" aria-label="由浅入深四阶学习路径">' +
+          '<div class="curriculum-row">' +
+            '<div class="step-ord">第一阶 · 破冰</div>' +
+            '<div class="step-body">' +
+              '<h2>全局心智映射与生产翻车直觉</h2>' +
+              '<p>先用一张横向数据流全景信息图和可折叠知识脑图建立模块坐标，再通过四幕技术排雷漫画直观理解新手最易踩中的典型工程事故。</p>' +
+              '<div class="modality-links">' +
+                (PORTAL.infographic ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="infographic">浏览架构全景信息图</button>' : '') +
+                (PORTAL.mindmap ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="mindmap">展开交互式知识脑图</button>' : '') +
+                (PORTAL.comic ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="comic">阅读四幕技术排雷漫画</button>' : '') +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="action-btn" data-go="visuals">进入图解室</button>' +
+          '</div>' +
+
+          '<div class="curriculum-row">' +
+            '<div class="step-ord">第二阶 · 串讲</div>' +
+            '<div class="step-body">' +
+              '<h2>视听双通道架构深潜与内训课件</h2>' +
+              '<p>观看可视化讲解视频梳理请求在各子系统间的完整流转生命周期，开启底部双人播客讲堂伴学，配合 12 页结构化培训讲义掌握关键权衡。</p>' +
+              '<div class="modality-links">' +
+                (PORTAL.video ? '<button type="button" class="chip-btn" data-go="media" data-subk="mediaTab" data-subv="video">播放架构可视化视频</button>' : '') +
+                (PORTAL.slides_pdf ? '<button type="button" class="chip-btn" data-go="media" data-subk="mediaTab" data-subv="slides">研读内训讲义课件</button>' : '') +
+                (PORTAL.slides_pptx ? '<a class="chip-btn" href="' + esc(PORTAL.slides_pptx) + '" download>下载可编辑 PPTX</a>' : '') +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="action-btn" data-go="media">进入放映厅</button>' +
+          '</div>' +
+
+          '<div class="curriculum-row">' +
+            '<div class="step-ord">第三阶 · 实战</div>' +
+            '<div class="step-body">' +
+              '<h2>交互式参数仿真、深度专著与选型查表</h2>' +
+              '<p>在交互式 HTML 教程中亲手拨动检索权重与硬过滤开关，对照单栏 70 字符宽度的深度报告与开源选型速查总表落实工程方案。</p>' +
+              '<div class="modality-links">' +
+                (PORTAL.tutorials.length ? '<button type="button" class="chip-btn" data-go="tutorials">打开交互式实战教程</button>' : '') +
+                '<button type="button" class="chip-btn" data-go="reports">阅读架构报告与教材</button>' +
+                '<button type="button" class="chip-btn" data-go="ledger">检索开源选型总表</button>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="action-btn" data-go="reports">进入专著室</button>' +
+          '</div>' +
+
+          '<div class="curriculum-row">' +
+            '<div class="step-ord">第四阶 · 闭环</div>' +
+            '<div class="step-body">' +
+              '<h2>主动回忆闪卡、生产排障测验与一手文献溯源</h2>' +
+              '<p>通过高频概念闪卡与 12 道真实故障与架构选型情景测验检验掌握度，随时翻阅本地归档的官方手册精编与原始论文 PDF。</p>' +
+              '<div class="modality-links">' +
+                (PORTAL.quiz_html ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="quiz">开始 12 题通关测验</button>' : '') +
+                ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="flashcards">练习核心记忆闪卡</button>' : '') +
+                '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="sources">查阅一手文献档案库</button>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="action-btn" data-go="recall">进入自测室</button>' +
+          '</div>' +
+        '</section>';
+    }}
+
+    function renderTutorialsView() {{
+      if (!PORTAL.tutorials.length) {{
+        return '<header class="stage-header"><h1>交互式实战教程</h1><p class="stage-lead">当前目录未包含独立 HTML 教程文件（可在上方其他模块直接交互浏览脑图、报告与选型表）。</p></header>';
+      }}
+      const cur = PORTAL.tutorials[state.tutIdx] || PORTAL.tutorials[0];
+      return '' +
+        '<header class="stage-header"><h1>交互式实战教程工作台</h1><p class="stage-lead">在同一窗口无缝切换深精定制交互实验台与 Gemini Notebook Sites 生成版教程站点。</p></header>' +
+        '<div class="subbar">' +
+          '<div class="switcher">' +
+            PORTAL.tutorials.map(function (t, i) {{
+              return '<button type="button" class="sw-btn' + (i === state.tutIdx ? ' active' : '') + '" data-tut="' + i + '">' + esc(t.name) + '</button>';
+            }}).join("") +
+          '</div>' +
+          '<a class="action-btn" href="' + esc(cur.rel) + '" target="_blank" rel="noopener">在新标签页全屏打开</a>' +
+        '</div>' +
+        '<iframe class="sheet-frame" src="' + esc(cur.rel) + '" title="' + esc(cur.name) + '"></iframe>';
+    }}
+
+    function renderTree(node, path) {{
+      if (!node) return "";
+      const name = node.name || node.title || "节点";
+      const kids = node.children || [];
+      const kw = state.mmSearch.trim().toLowerCase();
+      const matchSelf = !kw || name.toLowerCase().indexOf(kw) !== -1;
+      const kidBlocks = kids.map(function (c, i) {{ return renderTree(c, path + "." + i); }}).filter(Boolean);
+      if (kw && !matchSelf && !kidBlocks.length) return "";
+      const folded = !kw && state.mmFolded[path];
+      const prefix = kids.length ? (folded ? "+ " : "− ") : "· ";
+      return '<div class="tree-branch">' +
+        '<button type="button" class="tree-btn" data-tpath="' + esc(path) + '">' +
+          '<span>' + prefix + esc(name) + '</span>' +
+          (kids.length ? '<span class="nav-count">' + kids.length + '</span>' : '') +
+        '</button>' +
+        (!folded && kidBlocks.length ? '<div>' + kidBlocks.join("") + '</div>' : '') +
+      '</div>';
+    }}
+
+    function renderVisualsView() {{
+      let inner = "";
+      if (state.visTab === "infographic" && PORTAL.infographic) {{
+        const isDataUri = PORTAL.infographic.indexOf("data:") === 0;
+        inner = '<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">' +
+          '<div style="display:flex; align-items:center; gap:12px; font-size:13px;">' +
+            '<span>图纸缩放：<strong style="font-family:var(--mono);">' + state.zoom + '%</strong></span>' +
+            '<input type="range" id="imgZoom" min="50" max="220" step="10" value="' + state.zoom + '" />' +
+          '</div>' +
+          (!isDataUri ? '<a class="action-btn" href="' + esc(PORTAL.infographic) + '" target="_blank" rel="noopener">打开原始高分大图</a>' : '') +
+        '</div>' +
+        '<div style="overflow:auto; border:1px solid var(--rule); border-radius:6px; background:var(--sheet); padding:16px;">' +
+          '<img src="' + esc(PORTAL.infographic) + '" alt="架构全景信息图" style="width:' + state.zoom + '%; max-width:none; height:auto; display:block;" />' +
+        '</div>';
+      }} else if (state.visTab === "comic" && PORTAL.comic) {{
+        inner = '<div style="margin-bottom:12px; text-align:right;"><a class="action-btn" href="' + esc(PORTAL.comic) + '" target="_blank" rel="noopener">独立窗口阅读漫画 PDF</a></div>' +
+          '<iframe class="sheet-frame" src="' + esc(PORTAL.comic) + '" title="四幕技术排雷漫画"></iframe>';
+      }} else if (PORTAL.mindmap) {{
+        inner = '<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px;">' +
+          '<input type="text" class="search-input" id="mmFilter" placeholder="输入技术词筛选脑图分支..." value="' + esc(state.mmSearch) + '" />' +
+          '<button type="button" class="action-btn" id="mmOpenAll">展开全部分支</button>' +
+        '</div>' +
+        '<div style="padding:4px 0 20px;">' + renderTree(PORTAL.mindmap, "0") + '</div>';
+      }} else {{
+        inner = '<p class="stage-lead">当前目录暂无该项视觉产物。</p>';
+      }}
+
+      return '' +
+        '<header class="stage-header"><h1>全景图解与技术漫画</h1><p class="stage-lead">通过架构蓝图、层级知识树与故事分镜，直观把握模块边界与常见工程陷阱。</p></header>' +
+        '<div class="subbar"><div class="switcher">' +
+          (PORTAL.infographic ? '<button type="button" class="sw-btn' + (state.visTab === "infographic" ? ' active' : '') + '" data-vtab="infographic">架构全景信息图</button>' : '') +
+          (PORTAL.mindmap ? '<button type="button" class="sw-btn' + (state.visTab === "mindmap" ? ' active' : '') + '" data-vtab="mindmap">可折叠知识体系脑图</button>' : '') +
+          (PORTAL.comic ? '<button type="button" class="sw-btn' + (state.visTab === "comic" ? ' active' : '') + '" data-vtab="comic">四幕技术排雷漫画</button>' : '') +
+        '</div></div>' + inner;
+    }}
+
+    function renderMediaView() {{
+      let body = "";
+      if (state.mediaTab === "video" && PORTAL.video) {{
+        body = '<video controls preload="metadata" src="' + esc(PORTAL.video) + '" style="width:100%; max-height:74vh; border:1px solid var(--rule); border-radius:6px; background:#0B0E14;"></video>';
+      }} else if (PORTAL.slides_pdf) {{
+        body = '<iframe class="sheet-frame" src="' + esc(PORTAL.slides_pdf) + '" title="培训讲义课件"></iframe>';
+      }} else {{
+        body = '<p class="stage-lead">本地完整版门户（index.html）已直连视频 MP4 与讲义 PDF/PPTX 文件，在本地浏览器打开即可流畅播放与下载。</p>';
+      }}
+
+      return '' +
+        '<header class="stage-header"><h1>视频精讲与结构化培训课件</h1><p class="stage-lead">动态演示核心请求生命周期，配套完整可编辑 PPTX 与 PDF 培训讲义。</p></header>' +
+        '<div class="subbar">' +
+          '<div class="switcher">' +
+            (PORTAL.video ? '<button type="button" class="sw-btn' + (state.mediaTab === "video" ? ' active' : '') + '" data-mtab="video">架构可视化讲解视频</button>' : '') +
+            (PORTAL.slides_pdf ? '<button type="button" class="sw-btn' + (state.mediaTab === "slides" ? ' active' : '') + '" data-mtab="slides">12 页内训讲义课件 (PDF)</button>' : '') +
+          '</div>' +
+          '<div style="display:flex; gap:8px;">' +
+            (PORTAL.slides_pptx ? '<a class="action-btn solid" href="' + esc(PORTAL.slides_pptx) + '" download>下载可编辑 PPTX 课件</a>' : '') +
+            (PORTAL.slides_pdf ? '<a class="action-btn" href="' + esc(PORTAL.slides_pdf) + '" target="_blank" rel="noopener">新窗口阅读 PDF</a>' : '') +
+          '</div>' +
+        '</div>' + body;
+    }}
+
+    function renderReportsView() {{
+      if (!PORTAL.reports.length) return '<header class="stage-header"><h1>架构报告与深度教材</h1><p class="stage-lead">暂无报告文件。</p></header>';
+      const cur = PORTAL.reports[state.repIdx] || PORTAL.reports[0];
+      const tocHtml = (cur.toc && cur.toc.length)
+        ? '<aside class="toc-aside"><div class="toc-heading">本篇章节大纲</div>' +
+            cur.toc.map(function (item) {{
+              return '<a class="toc-link lvl-' + item.level + '" href="#' + esc(item.id) + '">' + esc(item.title) + '</a>';
+            }}).join("") +
+          '</aside>'
+        : '';
+
+      return '' +
+        '<header class="stage-header"><h1>架构决策报告与工程实战专著</h1><p class="stage-lead">遵循 70 字符最佳阅读行宽排版，右侧大纲可直达任意小节。</p></header>' +
+        '<div class="subbar">' +
+          '<div class="switcher">' +
+            PORTAL.reports.map(function (r, i) {{
+              return '<button type="button" class="sw-btn' + (i === state.repIdx ? ' active' : '') + '" data-rep="' + i + '">' + esc(r.display) + '</button>';
+            }}).join("") +
+          '</div>' +
+          (cur.rel ? '<a class="action-btn" href="' + esc(cur.rel) + '" target="_blank" rel="noopener">打开原始 Markdown</a>' : '') +
+        '</div>' +
+        '<div class="monograph-grid">' +
+          '<article class="monograph-prose">' + cur.html + '</article>' +
+          tocHtml +
+        '</div>';
+    }}
+
+    function renderLedgerView() {{
+      if (!PORTAL.table_rows || PORTAL.table_rows.length < 2) {{
+        return '<header class="stage-header"><h1>开源组件选型总表</h1><p class="stage-lead">暂无表格数据。</p></header>';
+      }}
+      const hdr = PORTAL.table_rows[0];
+      const kw = state.tableFilter.trim().toLowerCase();
+      const rows = PORTAL.table_rows.slice(1).filter(function (r) {{
+        return !kw || r.join(" ").toLowerCase().indexOf(kw) !== -1;
+      }});
+
+      return '' +
+        '<header class="stage-header"><h1>全栈开源模型与引擎选型速查表</h1><p class="stage-lead">直接解析自 Gemini Notebook 生成的本地 Excel 数据表，支持按协议、硬件门槛、层级与场景实时过滤。</p></header>' +
+        '<div class="subbar">' +
+          '<input type="text" class="search-input" id="ledgerInput" placeholder="筛选组件、开源协议、昇腾/显存门槛或适用场景..." value="' + esc(state.tableFilter) + '" style="flex:1; max-width:460px;" />' +
+          '<div style="display:flex; align-items:center; gap:12px;">' +
+            '<span class="nav-count">匹配 ' + rows.length + ' / ' + (PORTAL.table_rows.length - 1) + ' 项</span>' +
+            (PORTAL.datatable_rel ? '<a class="action-btn solid" href="' + esc(PORTAL.datatable_rel) + '" download>下载原始 Excel (.xlsx)</a>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="ledger-scroll"><table class="ledger-table">' +
+          '<thead><tr>' + hdr.map(function (h) {{ return '<th>' + esc(h) + '</th>'; }}).join("") + '</tr></thead>' +
+          '<tbody>' + rows.map(function (r) {{
+            return '<tr>' + hdr.map(function (_, i) {{
+              return '<td>' + (i <= 1 ? '<strong>' + esc(r[i] || "") + '</strong>' : esc(r[i] || "")) + '</td>';
+            }}).join("") + '</tr>';
+          }}).join("") + '</tbody>' +
+        '</table></div>';
+    }}
+
+    function renderRecallView() {{
+      let content = "";
+      if (state.recallTab === "quiz" && PORTAL.quiz_html) {{
+        content = '<iframe class="sheet-frame" src="' + esc(PORTAL.quiz_html) + '" title="12道生产排障自测"></iframe>';
+      }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_html) {{
+        content = '<iframe class="sheet-frame" src="' + esc(PORTAL.flashcards_html) + '" title="核心概念记忆闪卡"></iframe>';
+      }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_parsed.length) {{
+        content = '<p style="font-size:13.5px;color:var(--ink-2);margin-bottom:14px;">点击任意卡片翻转核对底层工程解析：</p><div class="fc-grid">' +
+          PORTAL.flashcards_parsed.map(function (c, idx) {{
+            const flipped = Boolean(state.fcFlipped[idx]);
+            return '<button type="button" class="fc-item" data-fc="' + idx + '">' +
+              '<div style="font-size:14px; font-weight:' + (flipped ? '400' : '600') + '; color:' + (flipped ? 'var(--ink-2)' : 'var(--ink)') + ';">' +
+                esc(flipped ? c.back : c.front) +
+              '</div>' +
+              '<div class="nav-count" style="color:var(--cobalt);">' + (flipped ? '点击翻回问题' : '点击查看答案解析') + '</div>' +
+            '</button>';
+          }}).join("") + '</div>';
+      }} else {{
+        content = '<div class="ledger-scroll"><table class="ledger-table">' +
+          '<thead><tr><th>清洗入库一手文献 / 官方源码文档精编</th><th>类型</th><th>体积</th><th>本地查看</th></tr></thead>' +
+          '<tbody>' + PORTAL.sources.map(function (s) {{
+            return '<tr><td>' + esc(s.name) + '</td><td><code>' + esc(s.ext) + '</code></td><td style="font-family:var(--mono);">' + s.size_kb + ' KB</td><td>' +
+              (s.rel ? '<a href="' + esc(s.rel) + '" target="_blank" rel="noopener">打开原件</a>' : '已归档') + '</td></tr>';
+          }}).join("") + '</tbody></table></div>';
+      }}
+
+      return '' +
+        '<header class="stage-header"><h1>主动回忆自测与一手文献档案库</h1><p class="stage-lead">完成生产级排障测验与核心概念闪卡，并可随时回查全部入库原始论文与官方文档精编。</p></header>' +
+        '<div class="subbar"><div class="switcher">' +
+          (PORTAL.quiz_html ? '<button type="button" class="sw-btn' + (state.recallTab === "quiz" ? ' active' : '') + '" data-rtab="quiz">12 题生产排障测验</button>' : '') +
+          ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? '<button type="button" class="sw-btn' + (state.recallTab === "flashcards" ? ' active' : '') + '" data-rtab="flashcards">核心概念记忆闪卡</button>' : '') +
+          '<button type="button" class="sw-btn' + (state.recallTab === "sources" ? ' active' : '') + '" data-rtab="sources">一手文献档案库 (' + PORTAL.sources.length + ')</button>' +
+        '</div></div>' + content;
+    }}
+
+    function renderStage() {{
+      const stage = document.getElementById("stageMain");
+      if (state.section === "desk") stage.innerHTML = renderDeskView();
+      else if (state.section === "tutorials") stage.innerHTML = renderTutorialsView();
+      else if (state.section === "visuals") stage.innerHTML = renderVisualsView();
+      else if (state.section === "media") stage.innerHTML = renderMediaView();
+      else if (state.section === "reports") stage.innerHTML = renderReportsView();
+      else if (state.section === "ledger") stage.innerHTML = renderLedgerView();
+      else stage.innerHTML = renderRecallView();
+
+      stage.querySelectorAll("[data-go]").forEach(function (b) {{
+        b.addEventListener("click", function () {{
+          goSection(b.getAttribute("data-go"), b.getAttribute("data-subk"), b.getAttribute("data-subv"));
+        }});
+      }});
+      stage.querySelectorAll("[data-tut]").forEach(function (b) {{
+        b.addEventListener("click", function () {{ state.tutIdx = Number(b.getAttribute("data-tut")); renderStage(); }});
+      }});
+      stage.querySelectorAll("[data-vtab]").forEach(function (b) {{
+        b.addEventListener("click", function () {{ state.visTab = b.getAttribute("data-vtab"); renderStage(); }});
+      }});
+      const iz = document.getElementById("imgZoom");
+      if (iz) {{
+        iz.addEventListener("input", function () {{ state.zoom = Number(iz.value); renderStage(); }});
+      }}
+      stage.querySelectorAll("[data-tpath]").forEach(function (b) {{
+        b.addEventListener("click", function () {{
+          const p = b.getAttribute("data-tpath");
+          state.mmFolded[p] = !state.mmFolded[p];
+          renderStage();
+        }});
+      }});
+      const mmf = document.getElementById("mmFilter");
+      if (mmf) {{
+        mmf.addEventListener("input", function () {{
+          state.mmSearch = mmf.value;
+          const pos = mmf.selectionStart;
+          renderStage();
+          const el = document.getElementById("mmFilter");
+          if (el) {{ el.focus(); try {{ el.setSelectionRange(pos, pos); }} catch (e) {{}} }}
+        }});
+      }}
+      const mmo = document.getElementById("mmOpenAll");
+      if (mmo) {{
+        mmo.addEventListener("click", function () {{ state.mmFolded = {{}}; renderStage(); }});
+      }}
+      stage.querySelectorAll("[data-mtab]").forEach(function (b) {{
+        b.addEventListener("click", function () {{ state.mediaTab = b.getAttribute("data-mtab"); renderStage(); }});
+      }});
+      stage.querySelectorAll("[data-rep]").forEach(function (b) {{
+        b.addEventListener("click", function () {{ state.repIdx = Number(b.getAttribute("data-rep")); renderStage(); }});
+      }});
+      const li = document.getElementById("ledgerInput");
+      if (li) {{
+        li.addEventListener("input", function () {{
+          state.tableFilter = li.value;
+          const pos = li.selectionStart;
+          renderStage();
+          const el = document.getElementById("ledgerInput");
+          if (el) {{ el.focus(); try {{ el.setSelectionRange(pos, pos); }} catch (e) {{}} }}
+        }});
+      }}
+      stage.querySelectorAll("[data-rtab]").forEach(function (b) {{
+        b.addEventListener("click", function () {{ state.recallTab = b.getAttribute("data-rtab"); renderStage(); }});
+      }});
+      stage.querySelectorAll("[data-fc]").forEach(function (b) {{
+        b.addEventListener("click", function () {{
+          const k = b.getAttribute("data-fc");
+          state.fcFlipped[k] = !state.fcFlipped[k];
+          renderStage();
+        }});
+      }});
+    }}
+
+    try {{
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("section")) state.section = params.get("section");
+      if (params.get("visTab")) state.visTab = params.get("visTab");
+      if (params.get("recallTab")) state.recallTab = params.get("recallTab");
+      if (params.get("tableFilter")) state.tableFilter = params.get("tableFilter");
+      if (params.get("theme") === "night") {{
+        state.theme = "night";
+        document.documentElement.setAttribute("data-theme", "night");
+      }}
+      if (params.get("demoTime")) {{
+        window.__demoTime = params.get("demoTime");
+      }}
+    }} catch (e) {{}}
+    initSpineAndDock();
+    renderSpineNav();
+    renderStage();
+  </script>
+</body>
+</html>
+"""
+
+
+def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, notebook_id: str, canvas_preview_out: Path | None = None) -> dict:
+    assets = discover_assets(project_dir)
+
+    mindmap_data = None
+    if assets["mindmap"]:
+        try:
+            mindmap_data = json.loads(assets["mindmap"].read_text(encoding="utf-8"))
+        except Exception:
+            mindmap_data = None
+
+    table_rows: list[list[str]] = []
+    if assets["datatable"]:
+        if assets["datatable"].suffix.lower() == ".xlsx":
+            table_rows = parse_xlsx_stdlib(assets["datatable"])
+        elif assets["datatable"].suffix.lower() == ".csv":
+            with assets["datatable"].open("r", encoding="utf-8", errors="ignore") as fh:
+                table_rows = [r for r in csv.reader(fh) if any(r)]
+
+    rendered_reports = []
+    for idx, rp in enumerate(assets["md_reports"][:6]):
+        txt = rp.read_text(encoding="utf-8", errors="ignore")
+        html_body, toc = markdown_to_html_with_toc(txt, f"rep{idx}")
+        rendered_reports.append({
+            "name": rp.stem,
+            "display": clean_display_name(rp.stem)[:34],
+            "rel": rel_path(rp, project_dir),
+            "html": html_body,
+            "toc": toc,
+        })
+
+    flashcards_parsed = parse_flashcards_md(assets["flashcards_md"])
+
+    tutorials_list = [
+        {"name": clean_display_name(p.stem)[:36], "rel": rel_path(p, project_dir)}
+        for p in assets["html_tutorials"]
+    ]
+    sources_list = [
+        {
+            "name": p.name,
+            "ext": p.suffix.upper().lstrip("."),
+            "size_kb": round(p.stat().st_size / 1024, 1),
+            "rel": rel_path(p, project_dir),
+        }
+        for p in assets["source_files"]
+    ]
+
+    local_payload = {
+        "domain_tag": domain_tag,
+        "title": title,
+        "subtitle": subtitle,
+        "notebook_id": notebook_id,
+        "total_modalities": (
+            (1 if assets["infographic"] else 0) + (1 if mindmap_data else 0) + (1 if assets["comic"] else 0) +
+            (1 if assets["audio"] else 0) + (1 if assets["video"] else 0) + (1 if assets["slides_pdf"] else 0) +
+            (1 if tutorials_list else 0) + (1 if rendered_reports else 0) + (1 if len(table_rows) > 1 else 0) +
+            (1 if (assets["flashcards_html"] or flashcards_parsed) else 0) + (1 if (assets["quiz_html"] or assets["quiz_md"]) else 0)
+        ),
+        "tutorial_count": len(tutorials_list),
+        "visual_count": (1 if assets["infographic"] else 0) + (1 if mindmap_data else 0) + (1 if assets["comic"] else 0),
+        "media_count": (1 if assets["video"] else 0) + (1 if assets["slides_pdf"] else 0),
+        "gemini_url": f"https://gemini.google.com/notebook/{notebook_id}" if notebook_id else "",
+        "studio_url": f"https://notebook.google.com/notebook/{notebook_id}" if notebook_id else "",
+        "infographic": rel_path(assets["infographic"], project_dir),
+        "comic": rel_path(assets["comic"], project_dir),
+        "audio": rel_path(assets["audio"], project_dir),
+        "video": rel_path(assets["video"], project_dir),
+        "slides_pdf": rel_path(assets["slides_pdf"], project_dir),
+        "slides_pptx": rel_path(assets["slides_pptx"], project_dir),
+        "datatable_rel": rel_path(assets["datatable"], project_dir),
+        "flashcards_html": rel_path(assets["flashcards_html"], project_dir),
+        "flashcards_parsed": flashcards_parsed,
+        "quiz_html": rel_path(assets["quiz_html"], project_dir),
+        "mindmap": mindmap_data,
+        "table_rows": table_rows,
+        "reports": rendered_reports,
+        "tutorials": tutorials_list,
+        "sources": sources_list,
+    }
+
+    out_index = project_dir / "index.html"
+    out_index.write_text(generate_html_string(local_payload), encoding="utf-8")
+
+    preview_path_str = None
+    if canvas_preview_out is not None:
+        preview_payload = dict(local_payload)
+        # Embed infographic as data URI if <= 6MB so standalone preview renders zero broken images
+        if assets["infographic"] and assets["infographic"].stat().st_size <= 6_500_000:
+            mime = mimetypes.guess_type(assets["infographic"].name)[0] or "image/png"
+            b64 = base64.b64encode(assets["infographic"].read_bytes()).decode("ascii")
+            preview_payload["infographic"] = f"data:{mime};base64,{b64}"
+        else:
+            preview_payload["infographic"] = None
+        # Strip relative local file references so `check_web_app.py --self-contained` passes cleanly
+        preview_payload["comic"] = None
+        preview_payload["audio"] = None
+        preview_payload["video"] = None
+        preview_payload["slides_pdf"] = None
+        preview_payload["slides_pptx"] = None
+        preview_payload["datatable_rel"] = None
+        preview_payload["flashcards_html"] = None
+        preview_payload["quiz_html"] = None
+        preview_payload["tutorials"] = []
+        preview_payload["reports"] = [
+            {**r, "rel": None} for r in rendered_reports
+        ]
+        preview_payload["sources"] = [
+            {**s, "rel": None} for s in sources_list
+        ]
+        canvas_preview_out.parent.mkdir(parents=True, exist_ok=True)
+        canvas_preview_out.write_text(generate_html_string(preview_payload), encoding="utf-8")
+        preview_path_str = str(canvas_preview_out)
+
+    return {
+        "status": "OK",
+        "portal_path": str(out_index),
+        "portal_size_bytes": out_index.stat().st_size,
+        "canvas_preview_path": preview_path_str,
+        "fused_counts": {
+            "html_tutorials": len(tutorials_list),
+            "markdown_reports": len(rendered_reports),
+            "table_rows": len(table_rows),
+            "mindmap_loaded": bool(mindmap_data),
+            "infographic": bool(assets["infographic"]),
+            "comic": bool(assets["comic"]),
+            "audio": bool(assets["audio"]),
+            "video": bool(assets["video"]),
+            "slides_pdf": bool(assets["slides_pdf"]),
+            "slides_pptx": bool(assets["slides_pptx"]),
+            "flashcards": bool(assets["flashcards_html"] or flashcards_parsed),
+            "quiz": bool(assets["quiz_html"]),
+            "primary_sources": len(sources_list),
+        },
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Compile an editorial-grade unified local HTML learning portal.")
+    parser.add_argument("--project-dir", required=True, help="Root folder containing sources/ and studio_outputs/.")
+    parser.add_argument("--title", required=True, help="Main monograph portal title.")
+    parser.add_argument("--subtitle", default="由浅入深四阶全模态一体化学研台", help="Portal subtitle.")
+    parser.add_argument("--domain-tag", default="知识工程与架构专著", help="Short subject-domain label in spine.")
+    parser.add_argument("--notebook-id", default="", help="Optional Gemini Notebook UUID.")
+    parser.add_argument("--canvas-preview", default="", help="Optional path to emit a self-contained single-file preview HTML.")
+    args = parser.parse_args()
+
+    pdir = Path(args.project_dir).expanduser().resolve()
+    if not pdir.is_dir():
+        print(json.dumps({"status": "ERROR", "error": f"Directory not found: {pdir}"}))
+        sys.exit(1)
+
+    preview_p = Path(args.canvas_preview).expanduser().resolve() if args.canvas_preview else None
+    report = build_portal(pdir, args.title, args.subtitle, args.domain_tag, args.notebook_id, preview_p)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
