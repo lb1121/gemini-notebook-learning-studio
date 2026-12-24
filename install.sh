@@ -25,7 +25,8 @@ echo "==> Bootstrapping companion prompt skills & multi-agent symlinks..."
 if command -v python3 >/dev/null 2>&1; then
   python3 "${CANONICAL_SKILLS_DIR}/domain-research-learning-studio/scripts/bootstrap_deps.py" \
     --install \
-    --skills-root "${CANONICAL_SKILLS_DIR}"
+    --skip-auth-check \
+    --skills-dir "${CANONICAL_SKILLS_DIR}"
 else
   echo "WARNING: python3 not found in PATH; skipped companion skill auto-bootstrap." >&2
 fi

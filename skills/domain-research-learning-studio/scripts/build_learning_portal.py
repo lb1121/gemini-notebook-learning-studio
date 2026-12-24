@@ -1490,13 +1490,18 @@ def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, 
 
 def main():
     parser = argparse.ArgumentParser(description="Compile an editorial-grade unified local HTML learning portal.")
-    parser.add_argument("--project-dir", required=True, help="Root folder containing sources/ and studio_outputs/.")
+    parser.add_argument("--project-dir", "--workspace", dest="project_dir", required=True, help="Root folder containing sources/ and studio_outputs/.")
     parser.add_argument("--title", required=True, help="Main monograph portal title.")
     parser.add_argument("--subtitle", default="由浅入深四阶全模态一体化学研台", help="Portal subtitle.")
     parser.add_argument("--domain-tag", default="知识工程与架构专著", help="Short subject-domain label in spine.")
     parser.add_argument("--notebook-id", default="", help="Optional Gemini Notebook UUID.")
+    parser.add_argument("--notebook-url", default="", help="Optional Gemini Notebook / NotebookLM URL.")
     parser.add_argument("--canvas-preview", default="", help="Optional path to emit a self-contained single-file preview HTML.")
     args = parser.parse_args()
+
+    nb_id = args.notebook_id.strip()
+    if not nb_id and args.notebook_url.strip():
+        nb_id = args.notebook_url.strip().rstrip("/").split("/")[-1]
 
     pdir = Path(args.project_dir).expanduser().resolve()
     if not pdir.is_dir():
@@ -1504,7 +1509,7 @@ def main():
         sys.exit(1)
 
     preview_p = Path(args.canvas_preview).expanduser().resolve() if args.canvas_preview else None
-    report = build_portal(pdir, args.title, args.subtitle, args.domain_tag, args.notebook_id, preview_p)
+    report = build_portal(pdir, args.title, args.subtitle, args.domain_tag, nb_id, preview_p)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

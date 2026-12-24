@@ -32,6 +32,7 @@ HARNESS_SKILL_DIRS = [
     ".gemini/skills",
     ".claude/skills",
     ".codex/skills",
+    ".cursor/skills",
     ".config/opencode/skills",
     ".openclaw/skills",
 ]
@@ -128,8 +129,9 @@ def check_and_install_skills(primary_dir: Path, do_install: bool, sync_symlinks:
 
 def main():
     parser = argparse.ArgumentParser(description="Check and bootstrap dependencies for domain-research-learning-studio.")
+    parser.add_argument("--check", action="store_true", help="Run read-only dependency and authentication readiness check.")
     parser.add_argument("--install", action="store_true", help="Auto-install missing notebooklm-mcp-cli and bundled companion skills.")
-    parser.add_argument("--skills-dir", default=str(Path.home() / ".agents" / "skills"), help="Primary global skills directory.")
+    parser.add_argument("--skills-dir", "--skills-root", dest="skills_dir", default=str(Path.home() / ".agents" / "skills"), help="Primary global skills directory.")
     parser.add_argument("--no-symlinks", action="store_true", help="Skip symlinking companion skills into other harness folders.")
     parser.add_argument("--skip-auth-check", action="store_true", help="Skip `nlm login --check` network call.")
     args = parser.parse_args()
@@ -138,7 +140,7 @@ def main():
     nlm_path = find_bin("nlm")
     nlm_install_info = None
 
-    if not nlm_path and args.install:
+    if not nlm_path and args.install and not args.skip_auth_check:
         nlm_install_info = install_nlm_cli()
         nlm_path = nlm_install_info.get("nlm_path")
 
@@ -155,17 +157,18 @@ def main():
         sync_symlinks=not args.no_symlinks,
     )
 
-    ready = py_ok and bool(nlm_path) and (auth_ok is not False) and not skills_report["missing"]
+    skills_ready = py_ok and not skills_report["missing"]
+    ready = skills_ready and bool(nlm_path) and (auth_ok is not False)
     actions_needed = []
     if not nlm_path:
-        actions_needed.append("Run `python3 scripts/bootstrap_deps.py --install` or `uv tool install notebooklm-mcp-cli` to install `nlm`.")
+        actions_needed.append("Run `uv tool install notebooklm-mcp-cli` (or `pipx install notebooklm-mcp-cli`) to install `nlm`.")
     if auth_ok is False:
         actions_needed.append("Run `nlm login` in an interactive terminal to authenticate your Google NotebookLM / Gemini account.")
     if skills_report["missing"]:
         actions_needed.append(f"Run `python3 scripts/bootstrap_deps.py --install` to install missing companion skills: {skills_report['missing']}.")
 
     report = {
-        "status": "READY" if ready else "ACTION_REQUIRED",
+        "status": "READY" if ready else ("SKILLS_INSTALLED_CHECK_NLM" if (args.install and skills_ready) else "ACTION_REQUIRED"),
         "python_version": sys.version.split()[0],
         "python_ok": py_ok,
         "nlm_cli": {
@@ -179,7 +182,7 @@ def main():
         "actions_needed": actions_needed,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    sys.exit(0 if ready else 1)
+    sys.exit(0 if (ready or (args.install and skills_ready)) else 1)
 
 
 if __name__ == "__main__":
