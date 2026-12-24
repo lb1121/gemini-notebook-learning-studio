@@ -216,7 +216,12 @@ def discover_assets(project_dir: Path) -> dict:
         return find_first(all_files, lambda p: p.suffix.lower() in exts and any(k in p.name.lower() for k in kws))
 
     mindmap = by_ext_and_kw({".json"}, ("mindmap", "mind_map", "脑图"))
-    infographic = by_ext_and_kw({".png", ".jpg", ".jpeg", ".webp"}, ("infographic", "信息图", "全景图"))
+    recipe_poster = by_ext_and_kw({".png", ".jpg", ".jpeg", ".webp"}, ("一图流", "菜谱", "recipe_sheet", "cheatsheet", "速查海报"))
+    recipes_json = by_ext_and_kw({".json"}, ("recipes_", "recipe_cards", "菜谱"))
+    infographic = find_first(
+        all_files,
+        lambda p: p != recipe_poster and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"} and any(k in p.name.lower() for k in ("infographic", "信息图", "全景图")),
+    )
     comic = by_ext_and_kw({".pdf"}, ("comic", "漫画"))
     audio = by_ext_and_kw({".m4a", ".mp3", ".wav"}, ("audio", "播客", "对谈"))
     video = by_ext_and_kw({".mp4", ".webm"}, ("video", "视频"))
@@ -248,6 +253,8 @@ def discover_assets(project_dir: Path) -> dict:
 
     return {
         "mindmap": mindmap,
+        "recipe_poster": recipe_poster,
+        "recipes_json": recipes_json,
         "infographic": infographic,
         "comic": comic,
         "audio": audio,
@@ -290,8 +297,8 @@ def generate_html_string(payload: dict) -> str:
       --ink-2: #4F5969;
       --ink-3: #7B8494;
       --rule: #D9D4CA;
-      --cobalt: #0F4C81;
-      --cobalt-soft: rgba(15, 76, 129, 0.08);
+      --cobalt: {payload.get("accent_day", "#0F4C81")};
+      --cobalt-soft: {payload.get("accent_soft_day", "rgba(15, 76, 129, 0.08)")};
       --pine: #166534;
       --code-surface: #131720;
       --code-ink: #E6EDF3;
@@ -307,8 +314,8 @@ def generate_html_string(payload: dict) -> str:
       --ink-2: #9AA4B5;
       --ink-3: #6E7889;
       --rule: #283140;
-      --cobalt: #68A8E8;
-      --cobalt-soft: rgba(104, 168, 232, 0.12);
+      --cobalt: {payload.get("accent_night", "#68A8E8")};
+      --cobalt-soft: {payload.get("accent_soft_night", "rgba(104, 168, 232, 0.12)")};
       --pine: #4ADE80;
       --code-surface: #0B0E13;
       --code-ink: #E6EDF3;
@@ -734,6 +741,55 @@ def generate_html_string(payload: dict) -> str:
     }}
     .tree-btn:hover {{ border-color: var(--cobalt); }}
 
+    .recipe-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }}
+    .recipe-card {{
+      border: 1px solid var(--rule);
+      background: var(--sheet);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }}
+    .recipe-head {{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 10px;
+    }}
+    .recipe-slot {{
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cobalt);
+    }}
+    .recipe-kcal {{
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cobalt);
+      font-variant-numeric: tabular-nums;
+    }}
+    .macro-pills {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }}
+    .macro-pill {{
+      background: var(--rail);
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: var(--ink-2);
+    }}
+
     /* Flashcards Fallback Deck */
     .fc-grid {{
       display: grid;
@@ -855,12 +911,13 @@ def generate_html_string(payload: dict) -> str:
 
     const SECTIONS = [
       {{ id: "desk", label: "学习总览与四阶路线", count: "4 阶" }},
-      {{ id: "tutorials", label: "交互式实战教程", count: String(PORTAL.tutorial_count || PORTAL.tutorials.length || "") }},
-      {{ id: "visuals", label: "全景图解与技术漫画", count: String(PORTAL.visual_count || ((PORTAL.infographic ? 1 : 0) + (PORTAL.mindmap ? 1 : 0) + (PORTAL.comic ? 1 : 0))) }},
-      {{ id: "media", label: "视频精讲与培训课件", count: String(PORTAL.media_count || ((PORTAL.video ? 1 : 0) + (PORTAL.slides_pdf ? 1 : 0))) }},
-      {{ id: "reports", label: "架构报告与深度教材", count: String(PORTAL.reports.length) }},
-      {{ id: "ledger", label: "开源组件选型总表", count: PORTAL.table_rows.length > 1 ? String(PORTAL.table_rows.length - 1) : "" }},
-      {{ id: "recall", label: "排障自测与一手文献库", count: String(PORTAL.sources.length) }}
+      ...(PORTAL.recipe_poster || (PORTAL.recipes && PORTAL.recipes.length) ? [{{ id: "recipes", label: "一图流菜谱与快手卡", count: String((PORTAL.recipes && PORTAL.recipes.length) ? PORTAL.recipes.length + " 道" : "1 图") }}] : []),
+      {{ id: "visuals", label: "全景图解与故事漫画", count: String(PORTAL.visual_count || ((PORTAL.infographic ? 1 : 0) + (PORTAL.mindmap ? 1 : 0) + (PORTAL.comic ? 1 : 0))) }},
+      {{ id: "media", label: "视频精讲与演示课件", count: String(PORTAL.media_count || ((PORTAL.video ? 1 : 0) + (PORTAL.slides_pdf ? 1 : 0))) }},
+      {{ id: "tutorials", label: "交互式专题指南", count: String(PORTAL.tutorial_count || PORTAL.tutorials.length || "") }},
+      {{ id: "reports", label: "深度精读与实战手册", count: String(PORTAL.reports.length) }},
+      {{ id: "ledger", label: PORTAL.ledger_label || "核心数据对比速查表", count: PORTAL.table_rows.length > 1 ? String(PORTAL.table_rows.length - 1) : "" }},
+      {{ id: "recall", label: "闯关自测与资料库", count: String(PORTAL.sources.length) }}
     ];
 
     let state = {{
@@ -925,7 +982,7 @@ def generate_html_string(payload: dict) -> str:
         const dock = document.getElementById("lectureDock");
         dock.style.display = "grid";
         dock.innerHTML =
-          '<div><div class="dock-title">双人架构深潜播客讲堂</div><div class="dock-sub">切换任意章节时音频持续伴学</div></div>' +
+          '<div><div class="dock-title">双人深潜伴学播客讲堂</div><div class="dock-sub">切换任意章节时音频持续伴学</div></div>' +
           '<div class="dock-controls">' +
             '<button type="button" class="chip-btn" id="audBack15">-15s</button>' +
             '<button type="button" class="play-trigger" id="audPlayBtn">播放讲堂</button>' +
@@ -999,13 +1056,13 @@ def generate_html_string(payload: dict) -> str:
       return '' +
         '<header class="stage-header">' +
           '<h1>' + esc(PORTAL.title) + '</h1>' +
-          '<p class="stage-lead">本研读台将专属 Gemini Notebook 沉淀的一手文献、架构裁决报告与全部本地多模态教学产物整合于同一书脊目录之下。建议依循下方四阶顺序，从全局心智建模推进至工程调优与排障自测。</p>' +
+          '<p class="stage-lead">本学习书桌将专属 Gemini Notebook 整理的一手权威资料、通俗精读手册与全部本地多模态学习内容汇总在同一书脊目录之下。建议顺着下方四阶路径，从建立整体直觉一路走到实战应用与自测巩固。</p>' +
         '</header>' +
 
         '<section class="inventory-strip" aria-label="本地知识资产统计">' +
           '<div class="inv-metric"><span class="inv-num">' + modalityCount + '</span><span class="inv-label">已融合教学模态</span></div>' +
-          '<div class="inv-metric"><span class="inv-num">' + PORTAL.reports.length + '</span><span class="inv-label">架构报告与实战教材</span></div>' +
-          '<div class="inv-metric"><span class="inv-num">' + Math.max(0, PORTAL.table_rows.length - 1) + '</span><span class="inv-label">开源组件对比条目</span></div>' +
+          '<div class="inv-metric"><span class="inv-num">' + PORTAL.reports.length + '</span><span class="inv-label">精读指南与实战手册</span></div>' +
+          '<div class="inv-metric"><span class="inv-num">' + Math.max(0, PORTAL.table_rows.length - 1) + '</span><span class="inv-label">核心数据速查条目</span></div>' +
           '<div class="inv-metric"><span class="inv-num">' + PORTAL.sources.length + '</span><span class="inv-label">清洗入库一手文献</span></div>' +
         '</section>' +
 
@@ -1013,12 +1070,12 @@ def generate_html_string(payload: dict) -> str:
           '<div class="curriculum-row">' +
             '<div class="step-ord">第一阶 · 破冰</div>' +
             '<div class="step-body">' +
-              '<h2>全局心智映射与生产翻车直觉</h2>' +
-              '<p>先用一张横向数据流全景信息图和可折叠知识脑图建立模块坐标，再通过四幕技术排雷漫画直观理解新手最易踩中的典型工程事故。</p>' +
+              '<h2>建立全局直觉与避坑常识</h2>' +
+              '<p>先用一张全景信息图和可展开收起的思维导图看清核心脉络，再通过轻松的四幕故事漫画记住新手最容易踩的常见误区。</p>' +
               '<div class="modality-links">' +
-                (PORTAL.infographic ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="infographic">浏览架构全景信息图</button>' : '') +
+                (PORTAL.infographic ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="infographic">浏览核心全景信息图</button>' : '') +
                 (PORTAL.mindmap ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="mindmap">展开交互式知识脑图</button>' : '') +
-                (PORTAL.comic ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="comic">阅读四幕技术排雷漫画</button>' : '') +
+                (PORTAL.comic ? '<button type="button" class="chip-btn" data-go="visuals" data-subk="visTab" data-subv="comic">阅读四幕故事避坑漫画</button>' : '') +
               '</div>' +
             '</div>' +
             '<button type="button" class="action-btn" data-go="visuals">进入图解室</button>' +
@@ -1027,11 +1084,11 @@ def generate_html_string(payload: dict) -> str:
           '<div class="curriculum-row">' +
             '<div class="step-ord">第二阶 · 串讲</div>' +
             '<div class="step-body">' +
-              '<h2>视听双通道架构深潜与内训课件</h2>' +
-              '<p>观看可视化讲解视频梳理请求在各子系统间的完整流转生命周期，开启底部双人播客讲堂伴学，配合 12 页结构化培训讲义掌握关键权衡。</p>' +
+              '<h2>视听双通道串讲与图文课件</h2>' +
+              '<p>观看可视化讲解视频理清核心脉络，开启底部双人伴学播客边听边看，配合结构化图文演示课件掌握关键方法。</p>' +
               '<div class="modality-links">' +
-                (PORTAL.video ? '<button type="button" class="chip-btn" data-go="media" data-subk="mediaTab" data-subv="video">播放架构可视化视频</button>' : '') +
-                (PORTAL.slides_pdf ? '<button type="button" class="chip-btn" data-go="media" data-subk="mediaTab" data-subv="slides">研读内训讲义课件</button>' : '') +
+                (PORTAL.video ? '<button type="button" class="chip-btn" data-go="media" data-subk="mediaTab" data-subv="video">播放可视化讲解视频</button>' : '') +
+                (PORTAL.slides_pdf ? '<button type="button" class="chip-btn" data-go="media" data-subk="mediaTab" data-subv="slides">浏览图文演示课件</button>' : '') +
                 (PORTAL.slides_pptx ? '<a class="chip-btn" href="' + esc(PORTAL.slides_pptx) + '" download>下载可编辑 PPTX</a>' : '') +
               '</div>' +
             '</div>' +
@@ -1041,12 +1098,13 @@ def generate_html_string(payload: dict) -> str:
           '<div class="curriculum-row">' +
             '<div class="step-ord">第三阶 · 实战</div>' +
             '<div class="step-body">' +
-              '<h2>交互式参数仿真、深度专著与选型查表</h2>' +
-              '<p>在交互式 HTML 教程中亲手拨动检索权重与硬过滤开关，对照单栏 70 字符宽度的深度报告与开源选型速查总表落实工程方案。</p>' +
+              '<h2>实操指南、一图流速查与数据对比</h2>' +
+              '<p>结合一图流实战卡片、交互式专题网页、70 字符舒适宽度的精读手册与可实时搜索的数据速查表，把知识直接变成每天能用的行动方案。</p>' +
               '<div class="modality-links">' +
-                (PORTAL.tutorials.length ? '<button type="button" class="chip-btn" data-go="tutorials">打开交互式实战教程</button>' : '') +
-                '<button type="button" class="chip-btn" data-go="reports">阅读架构报告与教材</button>' +
-                '<button type="button" class="chip-btn" data-go="ledger">检索开源选型总表</button>' +
+                ((PORTAL.recipe_poster || (PORTAL.recipes && PORTAL.recipes.length)) ? '<button type="button" class="chip-btn" style="border-color:var(--cobalt);color:var(--cobalt);font-weight:600;" data-go="recipes">查看一图流实战菜谱</button>' : '') +
+                (PORTAL.tutorials.length ? '<button type="button" class="chip-btn" data-go="tutorials">打开交互式专题指南</button>' : '') +
+                '<button type="button" class="chip-btn" data-go="reports">阅读深度精读手册</button>' +
+                '<button type="button" class="chip-btn" data-go="ledger">检索核心数据速查表</button>' +
               '</div>' +
             '</div>' +
             '<button type="button" class="action-btn" data-go="reports">进入专著室</button>' +
@@ -1055,10 +1113,10 @@ def generate_html_string(payload: dict) -> str:
           '<div class="curriculum-row">' +
             '<div class="step-ord">第四阶 · 闭环</div>' +
             '<div class="step-body">' +
-              '<h2>主动回忆闪卡、生产排障测验与一手文献溯源</h2>' +
-              '<p>通过高频概念闪卡与 12 道真实故障与架构选型情景测验检验掌握度，随时翻阅本地归档的官方手册精编与原始论文 PDF。</p>' +
+              '<h2>翻卡记忆、情景闯关自测与一手资料溯源</h2>' +
+              '<p>通过高频重点记忆闪卡与贴近真实生活场景的自测题检验掌握程度，并可随时查阅本地归档的一手权威指南与资料。</p>' +
               '<div class="modality-links">' +
-                (PORTAL.quiz_html ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="quiz">开始 12 题通关测验</button>' : '') +
+                (PORTAL.quiz_html ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="quiz">开始情景闯关自测</button>' : '') +
                 ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="flashcards">练习核心记忆闪卡</button>' : '') +
                 '<button type="button" class="chip-btn" data-go="recall" data-subk="recallTab" data-subv="sources">查阅一手文献档案库</button>' +
               '</div>' +
@@ -1068,13 +1126,48 @@ def generate_html_string(payload: dict) -> str:
         '</section>';
     }}
 
+    function renderRecipesView() {{
+      const posterBlock = PORTAL.recipe_poster
+        ? '<div style="border:1px solid var(--rule); border-radius:8px; background:var(--sheet); padding:16px; margin-bottom:24px;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">' +
+              '<strong>一图流实战菜谱速查海报（可保存打印贴冰箱）</strong>' +
+              '<a class="action-btn solid" href="' + esc(PORTAL.recipe_poster) + '" download>保存高清菜谱大图</a>' +
+            '</div>' +
+            '<img src="' + esc(PORTAL.recipe_poster) + '" alt="一图流实战菜谱海报" style="width:100%; height:auto; border-radius:6px; display:block;" />' +
+          '</div>'
+        : '';
+      const cardsBlock = (PORTAL.recipes && PORTAL.recipes.length)
+        ? '<div class="recipe-grid">' + PORTAL.recipes.map(function (r) {{
+            return '<article class="recipe-card">' +
+              '<div class="recipe-head">' +
+                '<div><div class="recipe-slot">' + esc(r.slot) + '</div><h3 style="font-family:var(--serif);font-size:17.5px;margin-top:2px;">' + esc(r.title) + '</h3></div>' +
+                '<span class="recipe-kcal">' + esc(r.kcal) + ' kcal</span>' +
+              '</div>' +
+              '<div class="macro-pills">' +
+                '<span class="macro-pill">蛋白质 ' + esc(r.protein_g) + 'g</span>' +
+                '<span class="macro-pill">碳水 ' + esc(r.carbs_g) + 'g</span>' +
+                '<span class="macro-pill">脂肪 ' + esc(r.fat_g) + 'g</span>' +
+                '<span class="macro-pill">' + esc(r.time_min) + ' 分钟</span>' +
+              '</div>' +
+              '<p style="font-size:13px;color:var(--ink-2);"><strong>配料：</strong>' + esc(r.ingredients) + '</p>' +
+              '<ol style="padding-left:18px;font-size:13px;color:var(--ink);display:flex;flex-direction:column;gap:4px;">' +
+                (r.steps || []).map(function (st) {{ return '<li>' + esc(st) + '</li>'; }}).join("") +
+              '</ol>' +
+              '<div style="font-size:12.5px;color:var(--cobalt);background:var(--cobalt-soft);padding:7px 10px;border-radius:5px;margin-top:auto;">' + esc(r.highlight) + '</div>' +
+            '</article>';
+          }}).join("") + '</div>'
+        : '';
+      return '<header class="stage-header"><h1>一图流实战菜谱与 15 分钟快手食谱卡</h1><p class="stage-lead">按照 211 平衡餐盘精确配比到克数与三大营养素，告别寡淡水煮菜，15 分钟做出高蛋白美味减脂餐。</p></header>' +
+        posterBlock + cardsBlock;
+    }}
+
     function renderTutorialsView() {{
       if (!PORTAL.tutorials.length) {{
         return '<header class="stage-header"><h1>交互式实战教程</h1><p class="stage-lead">当前目录未包含独立 HTML 教程文件（可在上方其他模块直接交互浏览脑图、报告与选型表）。</p></header>';
       }}
       const cur = PORTAL.tutorials[state.tutIdx] || PORTAL.tutorials[0];
       return '' +
-        '<header class="stage-header"><h1>交互式实战教程工作台</h1><p class="stage-lead">在同一窗口无缝切换深精定制交互实验台与 Gemini Notebook Sites 生成版教程站点。</p></header>' +
+        '<header class="stage-header"><h1>交互式专题学习指南</h1><p class="stage-lead">在同一窗口无缝切换深精定制交互实验台与 Gemini Notebook Sites 生成版教程站点。</p></header>' +
         '<div class="subbar">' +
           '<div class="switcher">' +
             PORTAL.tutorials.map(function (t, i) {{
@@ -1117,14 +1210,14 @@ def generate_html_string(payload: dict) -> str:
           (!isDataUri ? '<a class="action-btn" href="' + esc(PORTAL.infographic) + '" target="_blank" rel="noopener">打开原始高分大图</a>' : '') +
         '</div>' +
         '<div style="overflow:auto; border:1px solid var(--rule); border-radius:6px; background:var(--sheet); padding:16px;">' +
-          '<img src="' + esc(PORTAL.infographic) + '" alt="架构全景信息图" style="width:' + state.zoom + '%; max-width:none; height:auto; display:block;" />' +
+          '<img src="' + esc(PORTAL.infographic) + '" alt="核心全景信息图" style="width:' + state.zoom + '%; max-width:none; height:auto; display:block;" />' +
         '</div>';
       }} else if (state.visTab === "comic" && PORTAL.comic) {{
         inner = '<div style="margin-bottom:12px; text-align:right;"><a class="action-btn" href="' + esc(PORTAL.comic) + '" target="_blank" rel="noopener">独立窗口阅读漫画 PDF</a></div>' +
-          '<iframe class="sheet-frame" src="' + esc(PORTAL.comic) + '" title="四幕技术排雷漫画"></iframe>';
+          '<iframe class="sheet-frame" src="' + esc(PORTAL.comic) + '" title="四幕故事避坑漫画"></iframe>';
       }} else if (PORTAL.mindmap) {{
         inner = '<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px;">' +
-          '<input type="text" class="search-input" id="mmFilter" placeholder="输入技术词筛选脑图分支..." value="' + esc(state.mmSearch) + '" />' +
+          '<input type="text" class="search-input" id="mmFilter" placeholder="输入关键词筛选脑图分支..." value="' + esc(state.mmSearch) + '" />' +
           '<button type="button" class="action-btn" id="mmOpenAll">展开全部分支</button>' +
         '</div>' +
         '<div style="padding:4px 0 20px;">' + renderTree(PORTAL.mindmap, "0") + '</div>';
@@ -1133,11 +1226,11 @@ def generate_html_string(payload: dict) -> str:
       }}
 
       return '' +
-        '<header class="stage-header"><h1>全景图解与技术漫画</h1><p class="stage-lead">通过架构蓝图、层级知识树与故事分镜，直观把握模块边界与常见工程陷阱。</p></header>' +
+        '<header class="stage-header"><h1>全景信息图、知识脑图与故事漫画</h1><p class="stage-lead">通过一图看懂的全景图、可展开的层级知识树与趣味故事漫画，轻松掌握核心脉络与避坑要点。</p></header>' +
         '<div class="subbar"><div class="switcher">' +
-          (PORTAL.infographic ? '<button type="button" class="sw-btn' + (state.visTab === "infographic" ? ' active' : '') + '" data-vtab="infographic">架构全景信息图</button>' : '') +
+          (PORTAL.infographic ? '<button type="button" class="sw-btn' + (state.visTab === "infographic" ? ' active' : '') + '" data-vtab="infographic">核心全景信息图</button>' : '') +
           (PORTAL.mindmap ? '<button type="button" class="sw-btn' + (state.visTab === "mindmap" ? ' active' : '') + '" data-vtab="mindmap">可折叠知识体系脑图</button>' : '') +
-          (PORTAL.comic ? '<button type="button" class="sw-btn' + (state.visTab === "comic" ? ' active' : '') + '" data-vtab="comic">四幕技术排雷漫画</button>' : '') +
+          (PORTAL.comic ? '<button type="button" class="sw-btn' + (state.visTab === "comic" ? ' active' : '') + '" data-vtab="comic">四幕故事避坑漫画</button>' : '') +
         '</div></div>' + inner;
     }}
 
@@ -1152,11 +1245,11 @@ def generate_html_string(payload: dict) -> str:
       }}
 
       return '' +
-        '<header class="stage-header"><h1>视频精讲与结构化培训课件</h1><p class="stage-lead">动态演示核心请求生命周期，配套完整可编辑 PPTX 与 PDF 培训讲义。</p></header>' +
+        '<header class="stage-header"><h1>可视化讲解视频与图文演示课件</h1><p class="stage-lead">用精炼动画串联核心知识点，配套完整可下载的 PDF 与可编辑 PPTX 演示课件。</p></header>' +
         '<div class="subbar">' +
           '<div class="switcher">' +
-            (PORTAL.video ? '<button type="button" class="sw-btn' + (state.mediaTab === "video" ? ' active' : '') + '" data-mtab="video">架构可视化讲解视频</button>' : '') +
-            (PORTAL.slides_pdf ? '<button type="button" class="sw-btn' + (state.mediaTab === "slides" ? ' active' : '') + '" data-mtab="slides">12 页内训讲义课件 (PDF)</button>' : '') +
+            (PORTAL.video ? '<button type="button" class="sw-btn' + (state.mediaTab === "video" ? ' active' : '') + '" data-mtab="video">可视化精讲视频</button>' : '') +
+            (PORTAL.slides_pdf ? '<button type="button" class="sw-btn' + (state.mediaTab === "slides" ? ' active' : '') + '" data-mtab="slides">图文演示课件 (PDF)</button>' : '') +
           '</div>' +
           '<div style="display:flex; gap:8px;">' +
             (PORTAL.slides_pptx ? '<a class="action-btn solid" href="' + esc(PORTAL.slides_pptx) + '" download>下载可编辑 PPTX 课件</a>' : '') +
@@ -1166,7 +1259,7 @@ def generate_html_string(payload: dict) -> str:
     }}
 
     function renderReportsView() {{
-      if (!PORTAL.reports.length) return '<header class="stage-header"><h1>架构报告与深度教材</h1><p class="stage-lead">暂无报告文件。</p></header>';
+      if (!PORTAL.reports.length) return '<header class="stage-header"><h1>深度精读与实战手册</h1><p class="stage-lead">暂无报告文件。</p></header>';
       const cur = PORTAL.reports[state.repIdx] || PORTAL.reports[0];
       const tocHtml = (cur.toc && cur.toc.length)
         ? '<aside class="toc-aside"><div class="toc-heading">本篇章节大纲</div>' +
@@ -1177,7 +1270,7 @@ def generate_html_string(payload: dict) -> str:
         : '';
 
       return '' +
-        '<header class="stage-header"><h1>架构决策报告与工程实战专著</h1><p class="stage-lead">遵循 70 字符最佳阅读行宽排版，右侧大纲可直达任意小节。</p></header>' +
+        '<header class="stage-header"><h1>深度精读指南与落地实战手册</h1><p class="stage-lead">遵循 70 字符最佳阅读行宽排版，右侧大纲可直达任意小节。</p></header>' +
         '<div class="subbar">' +
           '<div class="switcher">' +
             PORTAL.reports.map(function (r, i) {{
@@ -1194,7 +1287,7 @@ def generate_html_string(payload: dict) -> str:
 
     function renderLedgerView() {{
       if (!PORTAL.table_rows || PORTAL.table_rows.length < 2) {{
-        return '<header class="stage-header"><h1>开源组件选型总表</h1><p class="stage-lead">暂无表格数据。</p></header>';
+        return '<header class="stage-header"><h1>核心数据对比速查表</h1><p class="stage-lead">暂无表格数据。</p></header>';
       }}
       const hdr = PORTAL.table_rows[0];
       const kw = state.tableFilter.trim().toLowerCase();
@@ -1203,12 +1296,12 @@ def generate_html_string(payload: dict) -> str:
       }});
 
       return '' +
-        '<header class="stage-header"><h1>全栈开源模型与引擎选型速查表</h1><p class="stage-lead">直接解析自 Gemini Notebook 生成的本地 Excel 数据表，支持按协议、硬件门槛、层级与场景实时过滤。</p></header>' +
+        '<header class="stage-header"><h1>核心数据与营养/指标对比速查表</h1><p class="stage-lead">直接解析自本地数据表（Excel / CSV），支持按分类、关键词、数值指标与使用场景实时搜索过滤。</p></header>' +
         '<div class="subbar">' +
-          '<input type="text" class="search-input" id="ledgerInput" placeholder="筛选组件、开源协议、昇腾/显存门槛或适用场景..." value="' + esc(state.tableFilter) + '" style="flex:1; max-width:460px;" />' +
+          '<input type="text" class="search-input" id="ledgerInput" placeholder="输入名称、分类或关键词实时筛选（如：优质蛋白、慢升糖主食、高饱腹）..." value="' + esc(state.tableFilter) + '" style="flex:1; max-width:460px;" />' +
           '<div style="display:flex; align-items:center; gap:12px;">' +
             '<span class="nav-count">匹配 ' + rows.length + ' / ' + (PORTAL.table_rows.length - 1) + ' 项</span>' +
-            (PORTAL.datatable_rel ? '<a class="action-btn solid" href="' + esc(PORTAL.datatable_rel) + '" download>下载原始 Excel (.xlsx)</a>' : '') +
+            (PORTAL.datatable_rel ? '<a class="action-btn solid" href="' + esc(PORTAL.datatable_rel) + '" download>下载原始数据表</a>' : '') +
           '</div>' +
         '</div>' +
         '<div class="ledger-scroll"><table class="ledger-table">' +
@@ -1224,11 +1317,11 @@ def generate_html_string(payload: dict) -> str:
     function renderRecallView() {{
       let content = "";
       if (state.recallTab === "quiz" && PORTAL.quiz_html) {{
-        content = '<iframe class="sheet-frame" src="' + esc(PORTAL.quiz_html) + '" title="12道生产排障自测"></iframe>';
+        content = '<iframe class="sheet-frame" src="' + esc(PORTAL.quiz_html) + '" title="情景闯关自测"></iframe>';
       }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_html) {{
         content = '<iframe class="sheet-frame" src="' + esc(PORTAL.flashcards_html) + '" title="核心概念记忆闪卡"></iframe>';
       }} else if (state.recallTab === "flashcards" && PORTAL.flashcards_parsed.length) {{
-        content = '<p style="font-size:13.5px;color:var(--ink-2);margin-bottom:14px;">点击任意卡片翻转核对底层工程解析：</p><div class="fc-grid">' +
+        content = '<p style="font-size:13.5px;color:var(--ink-2);margin-bottom:14px;">点击任意卡片翻转查看通俗原理解析：</p><div class="fc-grid">' +
           PORTAL.flashcards_parsed.map(function (c, idx) {{
             const flipped = Boolean(state.fcFlipped[idx]);
             return '<button type="button" class="fc-item" data-fc="' + idx + '">' +
@@ -1240,7 +1333,7 @@ def generate_html_string(payload: dict) -> str:
           }}).join("") + '</div>';
       }} else {{
         content = '<div class="ledger-scroll"><table class="ledger-table">' +
-          '<thead><tr><th>清洗入库一手文献 / 官方源码文档精编</th><th>类型</th><th>体积</th><th>本地查看</th></tr></thead>' +
+          '<thead><tr><th>整理入库的一手权威指南与核心参考资料</th><th>类型</th><th>体积</th><th>本地查看</th></tr></thead>' +
           '<tbody>' + PORTAL.sources.map(function (s) {{
             return '<tr><td>' + esc(s.name) + '</td><td><code>' + esc(s.ext) + '</code></td><td style="font-family:var(--mono);">' + s.size_kb + ' KB</td><td>' +
               (s.rel ? '<a href="' + esc(s.rel) + '" target="_blank" rel="noopener">打开原件</a>' : '已归档') + '</td></tr>';
@@ -1248,9 +1341,9 @@ def generate_html_string(payload: dict) -> str:
       }}
 
       return '' +
-        '<header class="stage-header"><h1>主动回忆自测与一手文献档案库</h1><p class="stage-lead">完成生产级排障测验与核心概念闪卡，并可随时回查全部入库原始论文与官方文档精编。</p></header>' +
+        '<header class="stage-header"><h1>主动回忆自测与一手资料档案库</h1><p class="stage-lead">完成情景自测与重点记忆闪卡，并可随时翻阅全部入库的一手权威资料。</p></header>' +
         '<div class="subbar"><div class="switcher">' +
-          (PORTAL.quiz_html ? '<button type="button" class="sw-btn' + (state.recallTab === "quiz" ? ' active' : '') + '" data-rtab="quiz">12 题生产排障测验</button>' : '') +
+          (PORTAL.quiz_html ? '<button type="button" class="sw-btn' + (state.recallTab === "quiz" ? ' active' : '') + '" data-rtab="quiz">情景闯关自测</button>' : '') +
           ((PORTAL.flashcards_html || PORTAL.flashcards_parsed.length) ? '<button type="button" class="sw-btn' + (state.recallTab === "flashcards" ? ' active' : '') + '" data-rtab="flashcards">核心概念记忆闪卡</button>' : '') +
           '<button type="button" class="sw-btn' + (state.recallTab === "sources" ? ' active' : '') + '" data-rtab="sources">一手文献档案库 (' + PORTAL.sources.length + ')</button>' +
         '</div></div>' + content;
@@ -1259,6 +1352,7 @@ def generate_html_string(payload: dict) -> str:
     function renderStage() {{
       const stage = document.getElementById("stageMain");
       if (state.section === "desk") stage.innerHTML = renderDeskView();
+      else if (state.section === "recipes") stage.innerHTML = renderRecipesView();
       else if (state.section === "tutorials") stage.innerHTML = renderTutorialsView();
       else if (state.section === "visuals") stage.innerHTML = renderVisualsView();
       else if (state.section === "media") stage.innerHTML = renderMediaView();
@@ -1353,7 +1447,7 @@ def generate_html_string(payload: dict) -> str:
 """
 
 
-def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, notebook_id: str, canvas_preview_out: Path | None = None) -> dict:
+def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, notebook_id: str, canvas_preview_out: Path | None = None, theme_preset: str = 'auto') -> dict:
     assets = discover_assets(project_dir)
 
     mindmap_data = None
@@ -1383,6 +1477,31 @@ def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, 
             "toc": toc,
         })
 
+    recipes_data = []
+    if assets.get("recipes_json"):
+        try:
+            recipes_data = json.loads(assets["recipes_json"].read_text(encoding="utf-8"))
+        except Exception:
+            recipes_data = []
+
+    preset = theme_preset
+    if preset == "auto":
+        joined = f"{title} {subtitle} {domain_tag}"
+        if any(k in joined for k in ("减脂", "营养", "饮食", "食谱", "菜谱", "健康", "睡眠", "医学", "生物", "nutrition", "health")):
+            preset = "emerald"
+        elif any(k in joined for k in ("历史", "艺术", "经济", "金融", "投资", "心理", "文学", "humanities", "finance")):
+            preset = "amber"
+        else:
+            preset = "cobalt"
+
+    palettes = {
+        "cobalt": ("#0F4C81", "rgba(15, 76, 129, 0.08)", "#68A8E8", "rgba(104, 168, 232, 0.12)"),
+        "emerald": ("#1B6B4A", "rgba(27, 107, 74, 0.09)", "#4ADE80", "rgba(74, 222, 128, 0.13)"),
+        "amber": ("#B45309", "rgba(180, 83, 9, 0.09)", "#FBBF24", "rgba(251, 191, 36, 0.13)"),
+    }
+    acc_day, acc_soft_day, acc_night, acc_soft_night = palettes.get(preset, palettes["cobalt"])
+    ledger_label = "食材营养速查表" if preset == "emerald" and any(k in title for k in ("食", "脂", "营养")) else "核心数据对比速查表"
+
     flashcards_parsed = parse_flashcards_md(assets["flashcards_md"])
 
     tutorials_list = [
@@ -1401,6 +1520,13 @@ def build_portal(project_dir: Path, title: str, subtitle: str, domain_tag: str, 
 
     local_payload = {
         "domain_tag": domain_tag,
+        "accent_day": acc_day,
+        "accent_soft_day": acc_soft_day,
+        "accent_night": acc_night,
+        "accent_soft_night": acc_soft_night,
+        "ledger_label": ledger_label,
+        "recipe_poster": rel_path(assets.get("recipe_poster"), project_dir),
+        "recipes": recipes_data,
         "title": title,
         "subtitle": subtitle,
         "notebook_id": notebook_id,
@@ -1492,8 +1618,9 @@ def main():
     parser = argparse.ArgumentParser(description="Compile an editorial-grade unified local HTML learning portal.")
     parser.add_argument("--project-dir", "--workspace", dest="project_dir", required=True, help="Root folder containing sources/ and studio_outputs/.")
     parser.add_argument("--title", required=True, help="Main monograph portal title.")
-    parser.add_argument("--subtitle", default="由浅入深四阶全模态一体化学研台", help="Portal subtitle.")
-    parser.add_argument("--domain-tag", default="知识工程与架构专著", help="Short subject-domain label in spine.")
+    parser.add_argument("--subtitle", default="由浅入深四阶全模态个人学习书桌", help="Portal subtitle.")
+    parser.add_argument("--domain-tag", default="专属全模态私教课程", help="Short subject-domain label in spine.")
+    parser.add_argument("--theme-preset", default="auto", choices=["auto", "cobalt", "emerald", "amber"], help="Editorial color theme preset.")
     parser.add_argument("--notebook-id", default="", help="Optional Gemini Notebook UUID.")
     parser.add_argument("--notebook-url", default="", help="Optional Gemini Notebook / NotebookLM URL.")
     parser.add_argument("--canvas-preview", default="", help="Optional path to emit a self-contained single-file preview HTML.")
@@ -1509,7 +1636,7 @@ def main():
         sys.exit(1)
 
     preview_p = Path(args.canvas_preview).expanduser().resolve() if args.canvas_preview else None
-    report = build_portal(pdir, args.title, args.subtitle, args.domain_tag, nb_id, preview_p)
+    report = build_portal(pdir, args.title, args.subtitle, args.domain_tag, nb_id, preview_p, args.theme_preset)
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

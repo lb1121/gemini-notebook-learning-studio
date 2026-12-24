@@ -103,23 +103,48 @@ def cmd_ingest(nlm_bin: str, args: argparse.Namespace) -> dict:
     }
 
 
+def _prompt_text(val, fallback: str = "") -> str:
+    if isinstance(val, str):
+        return val.strip()
+    if isinstance(val, dict):
+        for k in ("focus", "prompt", "description", "title", "text"):
+            if val.get(k):
+                return str(val[k]).strip()
+    return fallback
+
+
+def _prompt_opt(prompts: dict, key: str, field: str, default: str) -> str:
+    val = prompts.get(key)
+    if isinstance(val, dict) and val.get(field) is not None:
+        return str(val[field])
+    return str(prompts.get(f"{key}_{field}", default))
+
+
 def cmd_trigger_all(nlm_bin: str, args: argparse.Namespace) -> dict:
     prompts = json.loads(Path(args.prompts_json).expanduser().read_text(encoding="utf-8"))
     nb = args.notebook
     lang = args.language
 
+    mm_title = _prompt_opt(prompts, "mindmap", "title", prompts.get("mindmap_title", "核心知识体系脑图"))
+    video_style = _prompt_opt(
+        prompts,
+        "video",
+        "style_prompt",
+        prompts.get("video_style", "Clean editorial infographic animation, warm paper background, high-contrast diagrams, zero visual clutter."),
+    )
+
     jobs = [
-        ("mindmap", ["create", "mindmap", nb, "--title", prompts.get("mindmap_title", "Domain Architecture Mind Map"), "-y", "-j"]),
-        ("site", ["create", "site", nb, "--language", lang, "--focus", prompts["site"], "-y", "-j"]),
-        ("infographic", ["create", "infographic", nb, "--orientation", "landscape", "--detail", "detailed", "--style", "instructional", "--language", lang, "--focus", prompts["infographic"], "-y", "-j"]),
-        ("slides", ["create", "slides", nb, "--format", "detailed_deck", "--length", "default", "--language", lang, "--focus", prompts["slides"], "-y", "-j"]),
-        ("report", ["create", "report", nb, "--format", "Create Your Own", "--language", lang, "--prompt", prompts["report"], "-y", "-j"]),
-        ("comic", ["create", "comic", nb, "--style", "default", "--length", "medium", "--orientation", "landscape", "--language", lang, "--focus", prompts["comic"], "-y", "-j"]),
-        ("audio", ["create", "audio", nb, "--format", "deep_dive", "--length", "long", "--language", lang, "--focus", prompts["audio"], "-y", "-j"]),
-        ("video", ["create", "video", nb, "--format", "explainer", "--style", "custom", "--style-prompt", prompts.get("video_style", "Clean modern dark-slate and blueprint-white engineering architecture animation, high-contrast vector diagrams, zero clutter."), "--language", lang, "--focus", prompts["video"], "-y", "-j"]),
-        ("data_table", ["create", "data-table", nb, prompts["data_table"], "--language", lang, "-y", "-j"]),
-        ("flashcards", ["create", "flashcards", nb, "--difficulty", "medium", "--focus", prompts["flashcards"], "-y", "-j"]),
-        ("quiz", ["create", "quiz", nb, "--count", "12", "--difficulty", "4", "--focus", prompts["quiz"], "-y", "-j"]),
+        ("mindmap", ["create", "mindmap", nb, "--title", mm_title, "-y", "-j"]),
+        ("site", ["create", "site", nb, "--language", lang, "--focus", _prompt_text(prompts.get("site")), "-y", "-j"]),
+        ("infographic", ["create", "infographic", nb, "--orientation", _prompt_opt(prompts, "infographic", "orientation", "landscape"), "--detail", _prompt_opt(prompts, "infographic", "detail", "detailed"), "--style", _prompt_opt(prompts, "infographic", "style", "instructional"), "--language", lang, "--focus", _prompt_text(prompts.get("infographic")), "-y", "-j"]),
+        ("slides", ["create", "slides", nb, "--format", _prompt_opt(prompts, "slides", "format", "detailed_deck"), "--length", _prompt_opt(prompts, "slides", "length", "default"), "--language", lang, "--focus", _prompt_text(prompts.get("slides")), "-y", "-j"]),
+        ("report", ["create", "report", nb, "--format", _prompt_opt(prompts, "report", "format", "Create Your Own"), "--language", lang, "--prompt", _prompt_text(prompts.get("report")), "-y", "-j"]),
+        ("comic", ["create", "comic", nb, "--style", _prompt_opt(prompts, "comic", "style", "default"), "--length", _prompt_opt(prompts, "comic", "length", "medium"), "--orientation", _prompt_opt(prompts, "comic", "orientation", "landscape"), "--language", lang, "--focus", _prompt_text(prompts.get("comic")), "-y", "-j"]),
+        ("audio", ["create", "audio", nb, "--format", _prompt_opt(prompts, "audio", "format", "deep_dive"), "--length", _prompt_opt(prompts, "audio", "length", "default"), "--language", lang, "--focus", _prompt_text(prompts.get("audio")), "-y", "-j"]),
+        ("video", ["create", "video", nb, "--format", _prompt_opt(prompts, "video", "format", "explainer"), "--style", _prompt_opt(prompts, "video", "style", "custom"), "--style-prompt", video_style, "--language", lang, "--focus", _prompt_text(prompts.get("video")), "-y", "-j"]),
+        ("data_table", ["create", "data-table", nb, _prompt_text(prompts.get("data_table") or prompts.get("datatable")), "--language", lang, "-y", "-j"]),
+        ("flashcards", ["create", "flashcards", nb, "--difficulty", _prompt_opt(prompts, "flashcards", "difficulty", "medium"), "--focus", _prompt_text(prompts.get("flashcards")), "-y", "-j"]),
+        ("quiz", ["create", "quiz", nb, "--count", _prompt_opt(prompts, "quiz", "count", "10"), "--difficulty", _prompt_opt(prompts, "quiz", "difficulty", "3"), "--focus", _prompt_text(prompts.get("quiz")), "-y", "-j"]),
     ]
 
     submitted = []
