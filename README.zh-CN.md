@@ -184,8 +184,7 @@ gemini-notebook-learning-studio/
 | **`notebooklm-mcp-cli` (`nlm`)** | [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) | Gemini Notebook / NotebookLM 建库、11 项 Studio 产物触发与本地导出核心 CLI / MCP 引擎 |
 | **`frontend-design` & Agent Skills 规范** | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | 轻量级前端视觉美学指导、字体层级规范与通用 `SKILL.md` 目录标准 |
 | **`ecc:prompt-optimizer`** | [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) | 本机优先调用的提示词优化技能，为 11 种学习形式量身定制更清晰、通俗的教学提示词 |
-| **`veo-3-prompter`** | [pexoai/pexo-skills](https://github.com/pexoai/pexo-skills) | Video Overview 讲解视频的镜头节奏与分镜提示词编排 |
-| **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | Infographic 信息图、Comics 漫画与视频画面的构图、光影与视觉语言控制 |
+| **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | 开源摄影与分镜词典，支持 Veo 3、Google Flow 讲解视频、信息图与漫画构图（MIT） |
 
 ---
 

@@ -6,7 +6,7 @@ compatibility: Works across Google Gemini Desktop, Gemini CLI, Antigravity, Clau
 metadata:
   lifecycle: workflow
   version: "1.1.0"
-  dependencies: "frontend-design,deep-research-triangulator,prompt-optimizer,veo-3-prompter,cinematic-video-prompt,notebooklm-knowledge-engine,nlm-cli"
+  dependencies: "frontend-design,deep-research-triangulator,prompt-optimizer,cinematic-video-prompt,notebooklm-knowledge-engine,nlm-cli"
 ---
 
 # Domain Research Learning Studio
@@ -35,13 +35,13 @@ Do NOT use when:
 
 ## Encapsulated Skill & Tool Dependencies
 
-This skill orchestrates seven foundational capabilities (and bundles self-contained definitions in `assets/companion_skills_bundle.json` so `scripts/bootstrap_deps.py --install` auto-installs any missing dependency on any Google Gemini user's machine):
+This skill orchestrates six foundational capabilities (and bundles the original `ecc:prompt-optimizer` plus companion definitions in `assets/companion_skills_bundle.json` so `scripts/bootstrap_deps.py --install` auto-installs any missing dependency offline):
 
 - **`frontend-design`**: Lightweight editorial UI design skill enforcing subject-grounded color tokens, expressive typography (`<75ch` reading measure), book-spine spatial hierarchy, anti-AI-slop restraint, and visual render verification for the final unified HTML portal.
 - **`nlm-cli` (`notebooklm-mcp-cli`)**: Headless CLI for creating `@Gemini Notebook` workspaces, batch-ingesting local files, triggering all 11 Studio generators, polling status, and downloading local artifacts.
 - **`deep-research-triangulator`**: Hypothesis-driven 3-tier primary evidence sweep and steelman adversarial verification.
-- **`ecc:prompt-optimizer` (`prompt-optimizer`)**: Prefers local **`ecc:prompt-optimizer`** (from [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md)) for prompt refinement across all 11 Studio generators; falls back cleanly to the bundled `prompt-optimizer` skill if ECC is not yet installed.
-- **`veo-3-prompter` & `cinematic-video-prompt`**: Visual framing, color palette, and motion-graphics style-prompt engineering for `Video Overview`.
+- **`ecc:prompt-optimizer` (`prompt-optimizer`)**: Original upstream **`ecc:prompt-optimizer`** from [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) (bundled verbatim in `skills/prompt-optimizer/SKILL.md` and `assets/companion_skills_bundle.json` for zero-bloat direct loading).
+- **`cinematic-video-prompt`**: Visual framing, color palette, lighting, and motion-graphics style-prompt engineering for `Video Overview` (supports Veo 3, Google Flow, Kling, Sora, Runway, Midjourney).
 - **`notebooklm-knowledge-engine`**: Source naming conventions (`[YYYY-MM | Source Type]`) and de-AI-ified dual-host teaching script grounding.
 
 ## End-to-End Workflow

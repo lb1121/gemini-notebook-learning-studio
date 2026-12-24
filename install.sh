@@ -7,7 +7,7 @@ CANONICAL_SKILLS_DIR="${AGENT_SKILLS_DIR:-$HOME/.agents/skills}"
 echo "==> Installing Gemini Notebook Learning Studio skills into: ${CANONICAL_SKILLS_DIR}"
 mkdir -p "${CANONICAL_SKILLS_DIR}"
 
-for skill_name in domain-research-learning-studio frontend-design; do
+for skill_name in domain-research-learning-studio frontend-design prompt-optimizer; do
   src="${REPO_DIR}/skills/${skill_name}"
   dest="${CANONICAL_SKILLS_DIR}/${skill_name}"
   if [ ! -d "${src}" ]; then

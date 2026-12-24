@@ -22,7 +22,6 @@ REQUIRED_COMPANION_SKILLS = [
     "frontend-design",
     "deep-research-triangulator",
     "prompt-optimizer",
-    "veo-3-prompter",
     "cinematic-video-prompt",
     "notebooklm-knowledge-engine",
     "nlm-cli",

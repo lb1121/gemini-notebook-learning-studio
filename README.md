@@ -186,8 +186,7 @@ This project builds upon and integrates work from the open-source AI Agent Skill
 | **`notebooklm-mcp-cli` (`nlm`)** | [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) | CLI & MCP engine for Gemini Notebook / NotebookLM creation, Studio generation, and local export |
 | **`frontend-design` & Agent Skills Spec** | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Lightweight editorial aesthetic direction, typography hierarchy, and `SKILL.md` packaging standard |
 | **`ecc:prompt-optimizer`** | [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) | Prompt optimization skill used locally (`ecc:prompt-optimizer`) to craft clear, audience-tailored teaching prompts for all 11 Studio formats |
-| **`veo-3-prompter`** | [pexoai/pexo-skills](https://github.com/pexoai/pexo-skills) | Visual pacing and multimodal storyboard prompting for Video Overview synthesis |
-| **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | Camera framing, lighting, and visual composition vocabulary for Infographic, Comics & Video prompts |
+| **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | Open-source cinematography vocabulary for Veo 3, Google Flow, explainer videos, infographics & comics (MIT) |
 
 ---
 

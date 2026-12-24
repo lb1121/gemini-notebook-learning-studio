@@ -14,9 +14,8 @@
 1. **`notebooklm-mcp-cli` (`nlm` CLI)**:
    - Installed automatically by `python3 scripts/bootstrap_deps.py --install` via `uv tool install notebooklm-mcp-cli` (preferred) or `python3 -m pip install --user notebooklm-mcp-cli`.
    - Authenticate once in a terminal via `nlm login`, then verify anytime via `nlm login --check`.
-2. **Companion Skills (`ecc:prompt-optimizer` + Bundled Fallbacks in `assets/companion_skills_bundle.json`)**:
-   - **Recommended**: Prefer **`ecc:prompt-optimizer`** from [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) (`npx skills add affaan-m/everything-claude-code --skill prompt-optimizer`) whenever available locally.
-   - Contains self-contained fallback `SKILL.md` definitions for `deep-research-triangulator`, `prompt-optimizer`, `veo-3-prompter`, `cinematic-video-prompt`, and `nlm-cli`.
+2. **Companion Skills (`ecc:prompt-optimizer` + Bundled Upstream Skills in `assets/companion_skills_bundle.json`)**:
+   - **Bundled Verbatim**: Contains the exact upstream **`ecc:prompt-optimizer`** from [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) (`skills/prompt-optimizer/SKILL.md`), plus companion definitions for `frontend-design`, `deep-research-triangulator`, `cinematic-video-prompt`, `notebooklm-knowledge-engine`, and `nlm-cli`.
    - When `python3 scripts/bootstrap_deps.py --install` runs on a local machine, any missing companion skill is automatically installed into `~/.agents/skills/<skill-name>/` and symlinked into detected agent directories (`~/.gemini/skills/`, `~/.claude/skills/`, `~/.codex/skills/`, `~/.cursor/skills/`, `~/.config/opencode/skills/`, `~/.openclaw/skills/`).
 3. **Zero Third-Party Python Runtime Lock-In**:
    - All three bundled scripts (`bootstrap_deps.py`, `run_studio_pipeline.py`, `build_learning_portal.py`) rely strictly on the Python 3.10+ standard library (including built-in `zipfile` + `xml.etree.ElementTree` `.xlsx` parsing and Markdown/JSON rendering), so `build_learning_portal.py` works offline even in locked-down environments without `pip`.
