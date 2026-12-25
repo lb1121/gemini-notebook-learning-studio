@@ -1,12 +1,21 @@
 ---
 name: domain-research-learning-studio
-description: End-to-end domain deep research, dedicated Gemini Notebook (NotebookLM) curation, synthesis report authoring, full 11-feature Studio learning suite generation via prompt-optimized subagents, and editorial-grade unified local HTML learning portal assembly. Trigger when the user wants to research a new topic or technical domain from scratch, curate primary sources into a new @Gemini Notebook, delegate subagents to generate all NotebookLM Studio teaching artifacts (Sites, Slide Deck, Audio Overview, Video Overview, Mind Map, Infographic, Comics, Reports, Data Table, Flashcards, Quiz), and fuse all downloaded outputs into one polished local interactive learning webpage. Do NOT use for quick single-fact web lookups, querying an existing notebook without generating a full learning suite, or standalone coding tasks unrelated to research and learning portals.
+description: >-
+  Turn any unfamiliar topic into a complete personal course using Google Gemini
+  Notebook (NotebookLM): curates trusted primary sources into a dedicated
+  notebook, generates all 11 Studio learning formats (Audio Overview podcast,
+  Video Overview, Slide Deck, Interactive Sites, Mind Map, Infographic, Story
+  Comics, Deep Reports, Data Table, Flashcards, Situational Quiz) plus printable
+  one-page visual cheat sheets/recipes, and compiles a 100% offline interactive
+  HTML study desk. Trigger when learning a new subject from scratch, automating
+  NotebookLM / Gemini Notebook study workflows, or building an offline course
+  portal (一句话高效自学任意陌生领域、Gemini Notebook全模态私教课、一图流菜谱/速查卡、本地离线学习书桌).
 license: Apache-2.0
-compatibility: Works across Google Gemini Desktop, Gemini CLI, Antigravity, Claude Code, and Codex with Python 3.10+ and notebooklm-mcp-cli (nlm).
+compatibility: Python 3.10+ standard library only; works with Gemini CLI/Desktop, Claude Code, Antigravity, Codex, Cursor, and OpenClaw via notebooklm-mcp-cli (nlm).
 metadata:
-  lifecycle: workflow
-  version: "1.1.0"
-  dependencies: "frontend-design,deep-research-triangulator,prompt-optimizer,cinematic-video-prompt,notebooklm-knowledge-engine,nlm-cli"
+  author: lb1121
+  version: "1.2.0"
+  repository: https://github.com/lb1121/gemini-notebook-learning-studio
 ---
 
 # Domain Research Learning Studio

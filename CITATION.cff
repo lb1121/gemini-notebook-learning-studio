@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Gemini Notebook Learning Studio in your learning workflow, research, or project, please cite it using the metadata below."
+title: "Gemini Notebook Learning Studio: One-Prompt 11-Modality Personal Course & Offline Study Desk via Google Gemini Notebook"
+version: "1.2.0"
+date-released: "2026-12-25"
+abstract: "Apache-2.0 open-source Agent Skill that orchestrates Google Gemini Notebook (NotebookLM) to research any unfamiliar subject from primary sources, generate all 11 Studio learning modalities plus printable one-page visual sheets, and compile a zero-dependency 100% offline interactive HTML study desk."
+authors:
+  - alias: "lb1121"
+license: "Apache-2.0"
+repository-code: "https://github.com/lb1121/gemini-notebook-learning-studio"
+keywords:
+  - "agent-skills"
+  - "notebooklm"
+  - "gemini-notebook"
+  - "claude-code"
+  - "ai-learning"
+  - "study-tools"
+  - "knowledge-base"
+  - "second-brain"

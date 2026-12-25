@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Notebook Learning Studio — 利用 Gemini Notebook / NotebookLM 一句话高效学透任何陌生领域</title>
+  <meta name="description" content="Apache-2.0 开源 AI Agent Skill：一句话自动搜集权威资料建库，并发生成 Google Gemini Notebook (NotebookLM) 全部 11 种教学模态与一图流实战菜谱/速查卡，融合为 100% 离线本地 HTML 私教书桌。" />
+  <link rel="alternate" hreflang="zh-Hans" href="./" />
+  <link rel="alternate" hreflang="en" href="./en/" />
+  <link rel="alternate" hreflang="x-default" href="./" />
+  <link rel="llms-txt" href="./llms.txt" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Gemini Notebook Learning Studio — 一句话把任何陌生领域变成 11 模态私教书桌" />
+  <meta property="og:description" content="零代码复制一段话即可安装：支持 Gemini、Claude Code、Antigravity、Codex、Cursor、OpenClaw，自动生成播客、视频、漫画、一图流菜谱与 100% 离线闯关学习书桌。" />
+  <meta property="og:image" content="./assets/social-preview-1280x640.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": [
+    "SoftwareSourceCode",
+    "SoftwareApplication"
+  ],
+  "name": "Gemini Notebook Learning Studio",
+  "alternateName": "Gemini Notebook 全模态私教学习工坊",
+  "version": "1.2.0",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "macOS, Linux, Windows",
+  "codeRepository": "https://github.com/lb1121/gemini-notebook-learning-studio",
+  "programmingLanguage": [
+    "Python",
+    "HTML",
+    "JavaScript"
+  ],
+  "description": "Open-source Agent Skill turning any unfamiliar topic into an 11-modality Google Gemini Notebook (NotebookLM) personal course and 100% offline interactive HTML study desk.",
+  "keywords": "notebooklm, gemini-notebook, agent-skills, claude-code, gemini-cli, cursor-skills, ai-learning, second-brain"
+}</script>
+  <style>
+    body { font-family:"PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#FAF8F5; color:#14181F; margin:0; line-height:1.7; }
+    .wrap { max-width:980px; margin:0 auto; padding:44px 24px 80px; }
+    .top { display:flex; justify-content:space-between; align-items:center; padding-bottom:18px; border-bottom:1px solid #D9D4CA; margin-bottom:32px; font-size:14px; }
+    a { color:#1B6B4A; text-decoration:none; font-weight:600; }
+    h1 { font-family:Georgia,"Songti SC",serif; font-size:36px; line-height:1.25; margin:0 0 12px; }
+    .lead { font-size:18px; color:#4F5969; margin-bottom:24px; }
+    .cta-row { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:28px; }
+    .btn { padding:11px 22px; border-radius:8px; border:1px solid #D9D4CA; background:#FFF; color:#14181F; font-weight:700; }
+    .btn.pri { background:#1B6B4A; border-color:#1B6B4A; color:#FFF; }
+    pre { background:#10151E; color:#E6EDF3; padding:18px 20px; border-radius:10px; overflow-x:auto; font-size:14px; line-height:1.6; white-space:pre-wrap; }
+    img.demo { width:100%; border-radius:10px; border:1px solid #D9D4CA; box-shadow:0 16px 40px rgba(0,0,0,0.08); margin:16px 0 32px; }
+    h2 { font-family:Georgia,"Songti SC",serif; font-size:24px; margin-top:36px; border-bottom:1px solid #D9D4CA; padding-bottom:8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <strong>Gemini Notebook Learning Studio · v1.2.0</strong>
+      <div>🇨🇳 简体中文 · <a href="en/">🇺🇸 English</a> · <a href="llms.txt">llms.txt</a> · <a href="https://github.com/lb1121/gemini-notebook-learning-studio">GitHub 仓库 ↗</a></div>
+    </div>
+    <h1>利用 Google Gemini Notebook，一句话学透任何陌生领域</h1>
+    <p class="lead">无需编程基础。自动搜集一手权威资料创建专属 Gemini Notebook (NotebookLM)，并发生成双人播客、讲解视频、四幕漫画、全景信息图、一图流实战菜谱/速查卡、45+ 离线记忆闪卡与情景自测题，汇总为一页清爽的本地离线学习书桌。</p>
+    <div class="cta-row">
+      <a class="btn pri" href="https://github.com/lb1121/gemini-notebook-learning-studio">前往 GitHub 查看源码与完整文档</a>
+      <a class="btn" href="en/">Switch to English Edition</a>
+    </div>
+    <img class="demo" src="assets/demo-portal-zh.gif" alt="Gemini Notebook Learning Studio 中文动态演示：减脂期科学饮食一图流菜谱与四阶私教书桌" />
+    <h2>⚡ 30 秒零代码一键安装提示词（复制发给你的 AI 助手）</h2>
+    <pre>请帮我安装开源学习技能仓库 https://github.com/lb1121/gemini-notebook-learning-studio ：
+1. 下载或克隆 https://github.com/lb1121/gemini-notebook-learning-studio 并运行 `./install.sh`（或直接运行 `npx skills add lb1121/gemini-notebook-learning-studio`）。
+2. 确保本机优先使用 `ecc:prompt-optimizer`（上游仓库 affaan-m/ECC / everything-claude-code）优化教学提示词；若未安装，请启用仓库离线内置版。
+3. 检查我的 Google Gemini Notebook 登录状态（`nlm login --check`），若尚未登录请一步步引导我完成登录。</pre>
+  </div>
+</body>
+</html>

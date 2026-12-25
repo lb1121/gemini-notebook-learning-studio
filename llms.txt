@@ -1,0 +1,19 @@
+# Gemini Notebook Learning Studio
+
+> Apache-2.0 open-source Agent Skill that orchestrates Google Gemini Notebook (NotebookLM) to research any unfamiliar topic from primary sources, generate all 11 Studio learning modalities plus printable one-page visual action sheets, and compile a zero-dependency, 100% offline interactive HTML study desk (`index.html`). Default homepage `README.md` is Simplified Chinese (`zh-CN`); full English documentation is `README.en.md`.
+
+## Core Documentation & Agent Entry Points
+- [中文默认主页 (Simplified Chinese README)](README.md): 零代码一键安装提示词、减脂营养学与一图流菜谱实测案例、四阶学习架构与常见问题。
+- [English Documentation (README.en.md)](README.en.md): Full English quick start, 11-modality breakdown, fat-loss nutrition & cloud-native eBPF walkthroughs, and FAQ.
+- [Primary Agent Skill Definition (SKILL.md)](skills/domain-research-learning-studio/SKILL.md): Complete Agent Skills YAML frontmatter and end-to-end execution workflow.
+- [11-Modality Pedagogical Prompt Templates](skills/domain-research-learning-studio/references/subagent-studio-prompts.md): Structured prompts for Audio, Video, Slides, Sites, Mind Map, Infographic, Comics, Reports, Data Table, Flashcards, and Quiz.
+- [Citation Metadata (CITATION.cff)](CITATION.cff): Canonical Citation File Format v1.2.0 metadata.
+
+## Companion Bundled Skills & Scripts
+- [Offline HTML Study Desk Compiler (build_learning_portal.py)](skills/domain-research-learning-studio/scripts/build_learning_portal.py): Pure Python 3.10+ stdlib compiler with adaptive themes and 100% offline Quiz & Flashcards parsers.
+- [Parallel Studio Pipeline Runner (run_studio_pipeline.py)](skills/domain-research-learning-studio/scripts/run_studio_pipeline.py): Automated 11-artifact NotebookLM Studio job dispatcher and local downloader.
+- [Editorial Frontend Design Skill](skills/frontend-design/SKILL.md): Anti-AI-slop editorial typography and Book-Spine layout rules.
+- [Bundled ECC Prompt Optimizer Skill](skills/prompt-optimizer/SKILL.md): Verbatim extracted `affaan-m/ECC` (`v2.2.3`) prompt optimizer.
+
+## Optional
+- [Full Single-File Context Bundle (llms-full.txt)](llms-full.txt): Concatenated bilingual overview and `SKILL.md` specification for single-request RAG ingestion.

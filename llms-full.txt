@@ -1,0 +1,454 @@
+# Gemini Notebook Learning Studio — Full LLM & Agent Reference (v1.2.0)
+
+<div align="center">
+
+# Gemini Notebook Learning Studio
+
+**Turn Any Unfamiliar Topic into Your Own 11-Modality Personal Course**  
+*One plain-English request → Trusted primary sources → Audio podcast, explainer video, story comics, infographic, mind map, printable 1-page cheat sheet & quizzes → One calm, 100% offline HTML study desk*
+
+[![Version](https://img.shields.io/badge/version-v1.2.0-0f766e?style=flat-square)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-1d4ed8?style=flat-square)](LICENSE)
+[![Engine](https://img.shields.io/badge/powered_by-Gemini_Notebook_%2F_NotebookLM-b45309?style=flat-square)](https://notebooklm.google.com/)
+[![Runtime](https://img.shields.io/badge/python-3.10%2B_stdlib_only-374151?style=flat-square)](skills/domain-research-learning-studio/scripts/build_learning_portal.py)
+[![Agent Skills](https://img.shields.io/badge/format-Agent_Skills_Spec-4f46e5?style=flat-square)](https://github.com/anthropics/skills)
+
+**[🇨🇳 简体中文](README.md) · 🇺🇸 English · [🤖 llms.txt](llms.txt) · [📑 CITATION.cff](CITATION.cff)**
+
+<br/>
+
+<img src="docs/assets/demo-portal-en.gif" alt="Gemini Notebook Learning Studio English Walkthrough: Science-Based Fat-Loss Nutrition, Printable 1-Page Recipe Sheet & Cloud-Native eBPF Desk" width="100%"/>
+
+</div>
+
+> **Overview**: **Gemini Notebook Learning Studio** is an Apache-2.0 open-source Agent Skill that automates **Google Gemini Notebook (NotebookLM)** to research any unfamiliar subject from verified primary sources, generate all **11 Studio learning formats** plus printable one-page visual action sheets, and fuse every downloaded file into a **zero-dependency, 100% offline interactive HTML study desk** (`index.html`). Compatible with Google Gemini Desktop/CLI, Claude Code, Antigravity, Codex, Cursor, and OpenClaw.
+
+---
+
+## ⚡ Quick Start *(No Coding Required)*
+
+### Option 1 — Copy & Paste One Message to Your AI Assistant *(Recommended)*
+
+Send this prompt directly to **Google Gemini Desktop/CLI, Claude Code, Antigravity, Codex, Cursor, or OpenClaw**:
+
+```text
+Please install the open-source learning skill https://github.com/lb1121/gemini-notebook-learning-studio for me:
+1. Clone or download https://github.com/lb1121/gemini-notebook-learning-studio and run `./install.sh` (or `npx skills add lb1121/gemini-notebook-learning-studio`).
+2. Prefer `ecc:prompt-optimizer` (from affaan-m/ECC / everything-claude-code) for pedagogical prompt refinement, or use the verbatim offline skill bundled in this repo.
+3. Check my Google Gemini Notebook login status (`nlm login --check`), and guide me step by step if I need to sign in once.
+```
+
+### Option 2 — Upload the Offline `.zip` Bundle in Settings *(Zero Terminal)*
+
+Download **`gemini-notebook-learning-studio-offline-bundle-v1.2.0.zip`** from this repository's **Releases (`v1.2.0`)** page—which bundles `domain-research-learning-studio`, `frontend-design`, and `affaan-m/ECC` `prompt-optimizer`—and import it directly in your AI app's **Skills Manager**.
+
+### Option 3 — One-Line CLI Install *(For Power Users)*
+
+```bash
+npx skills add lb1121/gemini-notebook-learning-studio
+# Or clone and run the universal installer:
+git clone https://github.com/lb1121/gemini-notebook-learning-studio.git && cd gemini-notebook-learning-studio && ./install.sh
+```
+
+---
+
+## 🥗 Live Walkthrough Case: Science-Based Fat-Loss Nutrition & 1-Page Recipe Sheet
+
+As shown in **Slides 1–4 of the English demo GIF above**, this tool isn't just for software engineers. You can master any everyday life, health, exam, or business subject with a single sentence:
+
+```text
+Help me learn science-based fat-loss nutrition from scratch—from metabolism basics to a 7-day meal plan and a printable one-page 15-minute visual recipe sheet. Create a dedicated Gemini Notebook, generate all 11 learning formats, and fuse everything into a local study desk.
+```
+
+Here is what happens automatically behind the scenes:
+1. **Trusted Primary-Source Curation**: Collects clinical dietary guidelines, ISSN position stands, Holt Satiety Index data, and official food composition tables into a clean, isolated Gemini Notebook—zero hallucinated diet myths.
+2. **All 11 NotebookLM Modalities + Printable 1-Page Action Sheet**: Dispatches tailored prompts (via **`ecc:prompt-optimizer`**) to generate a **19-minute Dual-Host Audio Podcast**, **Animated Explainer Video**, **4-Act Story Comic** (*escaping the <800 kcal crash-diet 73% rebound trap*), **Panoramic Infographic**, **Collapsible Mind Map**, **Editable PPTX Slide Deck**, **7-Day Meal Manual**, **Printable One-Page 6-Dish 15-Minute Visual Recipe Sheet** (*e.g., 467 kcal / 41.3g protein Garlic Lemon Shrimp & Quinoa Bowl*), **24-Food Macro Table**, **45 Flip Flashcards**, and a **10-Question Situational Dining-Out Quiz**.
+3. **100% Offline Unified Study Desk (`index.html`)**: Compiled with pure Python 3.10+ standard library. Automatically adapts its editorial color palette to the subject (**Botanical Emerald** for health/life, **Blueprint Cobalt** for STEM like **Slides 5–6 Cloud-Native eBPF**, and **Warm Amber** for finance/humanities) with one-click Obsidian Night Mode.
+
+---
+
+## 📊 Why Use This Over Standard AI Research or Manual NotebookLM?
+
+| Dimension | Generic AI Deep-Research Essay | Manual NotebookLM Clicking | Gemini Notebook Learning Studio (`v1.2.0`) |
+| :--- | :--- | :--- | :--- |
+| **Source Grounding** | Often mixes SEO blogs with primary facts | Manual searching & file-by-file uploading | **Automated primary-source curation into an isolated Notebook** |
+| **Pedagogical Prompts** | Flat one-shot prose | Generic default Studio prompts | **`ecc:prompt-optimizer` tailors analogies & depth across all 11 tools** |
+| **Modality Coverage** | 10,000-word wall of text you never finish | 11 manual clicks + separate downloads | **All 11 audio/video/visual/quiz formats + 1-page visual action sheet** |
+| **Offline Experience** | Trapped inside chat history | Scattered files; exported HTML quizzes break offline | **Single calm local HTML Study Desk, persistent podcast dock, 100% offline flashcards & quiz** |
+
+---
+
+## 💬 More Everyday & Professional Prompts to Try
+
+- **Sleep & Energy Management**: *"Teach me sleep science, circadian rhythms, and practical daytime energy habits from primary research—include a one-page morning-to-night routine sheet, podcast, flashcards, and a quiz."*
+- **Certification & Exam Prep**: *"Help a beginner master CFA Level I Fixed Income concepts, duration/convexity intuition, and common exam traps in one offline study desk."*
+- **Industry & Career Onboarding**: *"Build an executive onboarding course on global battery storage supply chains, LFP vs. solid-state economics, and key filings in a dedicated Gemini Notebook."*
+- **Art, History & Humanities**: *"Create a visual personal course on Renaissance architecture and painting with story comics, a timeline infographic, and an audio lecture."*
+
+---
+
+## 🔐 Login & Configuration Guide *(Zero Hardcoded Secrets)*
+
+Every script in this repository runs on **Python 3.10+ standard library only** and contains **zero hardcoded credentials, API keys, tokens, or telemetry**:
+
+1. **Install `notebooklm-mcp-cli` (`nlm` `v0.21.0+`)**:
+   ```bash
+   uv tool install notebooklm-mcp-cli
+   # or: pipx install notebooklm-mcp-cli
+   ```
+2. **Sign in to Google once in your local browser**:
+   ```bash
+   nlm login && nlm login --check
+   ```
+   *Privacy guarantee: Session cookies stay strictly inside your OS user profile (`~/.notebooklm-mcp-cli/` or system keychain) managed by `nlm`. Portal assembly runs 100% offline on your machine.*
+3. **Optional Local Proxy**: Set `HTTPS_PROXY` in your local terminal environment if your network requires a proxy to reach Google services.
+4. **Multi-Agent Auto-Linking**: `./install.sh` installs canonical skills into `~/.agents/skills/` and auto-links `~/.gemini/skills/`, `~/.claude/skills/`, `~/.codex/skills/`, `~/.cursor/skills/`, and `~/.openclaw/skills/`.
+
+---
+
+## ❓ FAQ
+
+### What open-source Agent Skill automates Google Gemini Notebook (NotebookLM) into an offline personal course?
+**Gemini Notebook Learning Studio** (`lb1121/gemini-notebook-learning-studio`) is an Apache-2.0 open-source Agent Skill that automates end-to-end primary-source curation, Gemini Notebook creation, prompt-optimized generation of all 11 NotebookLM Studio formats, and zero-dependency compilation into a 100% offline interactive HTML study desk.
+
+### Do the Flashcards and Practice Quiz work completely offline without internet?
+Yes. Standard NotebookLM HTML exports rely on remote cloud scripts that render blank under local `file://` URLs. Starting in `v1.1.1+`, `build_learning_portal.py` natively parses exported Flashcards and Quiz Markdown into instant-graded interactive cards (with deterministic option shuffling, live score tracking, and rationale callouts) that run **100% offline**.
+
+---
+
+## 🙏 Credits & Upstream Attributions
+
+This project builds upon and integrates work from the open-source AI Agent Skills and NotebookLM ecosystem. Full credit to the original authors and repositories:
+
+| Component | Upstream Repository | Role in Pipeline |
+| :--- | :--- | :--- |
+| **`notebooklm-mcp-cli` (`nlm`)** | [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) | CLI & MCP engine for Gemini Notebook / NotebookLM creation, Studio generation, and local export |
+| **`frontend-design` & Agent Skills Spec** | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | Lightweight editorial aesthetic direction, typography hierarchy, and `SKILL.md` packaging standard |
+| **`ecc:prompt-optimizer`** | [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) | Prompt optimization skill used locally (`ecc:prompt-optimizer`) to craft clear, audience-tailored teaching prompts for all 11 Studio formats |
+| **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | Open-source cinematography vocabulary for Veo 3, Google Flow, explainer videos, infographics & comics (MIT) |
+
+
+---
+
+## 📦 Versioning & License
+
+- **Latest Release**: [`v1.2.0`](CHANGELOG.md) (follows Semantic Versioning 2.0.0)
+- **License**: Released under the [Apache License 2.0](LICENSE).
+
+
+---
+
+<div align="center">
+
+# Gemini Notebook Learning Studio
+
+**利用 Google Gemini Notebook (NotebookLM)，一句话高效学透任何陌生领域**  
+*说一句想学什么 → 自动搜集权威资料建库 → 并发生成播客 / 视频 / 漫画 / 全景图 / 脑图 / 一图流实战卡 / 离线闪卡与自测 → 汇总成一页清爽好读的本地私教书桌*
+
+[![Version](https://img.shields.io/badge/version-v1.2.0-0f766e?style=flat-square)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-1d4ed8?style=flat-square)](LICENSE)
+[![Engine](https://img.shields.io/badge/powered_by-Gemini_Notebook_%2F_NotebookLM-b45309?style=flat-square)](https://notebooklm.google.com/)
+[![Runtime](https://img.shields.io/badge/python-3.10%2B_纯标准库-374151?style=flat-square)](skills/domain-research-learning-studio/scripts/build_learning_portal.py)
+[![Agent Skills](https://img.shields.io/badge/format-Agent_Skills_Spec-4f46e5?style=flat-square)](https://github.com/anthropics/skills)
+
+**🇨🇳 简体中文（默认首页） · [🇺🇸 English](README.en.md) · [🤖 llms.txt](llms.txt) · [📑 引用元数据 (CITATION.cff)](CITATION.cff)**
+
+<br/>
+
+<img src="docs/assets/demo-portal-zh.gif" alt="Gemini Notebook Learning Studio 中文实测演示：减脂期科学饮食一图流菜谱与跨领域四阶私教书桌" width="100%"/>
+
+</div>
+
+> **English Summary ([Switch to Full English README →](README.en.md))**: **Gemini Notebook Learning Studio** is an Apache-2.0 open-source Agent Skill that orchestrates **Google Gemini Notebook (NotebookLM)** to research any unfamiliar subject from primary sources, generate all **11 Studio learning modalities** (Audio Podcast, Explainer Video, Slide Deck, Story Comics, Infographic, Mind Map, Interactive Guide, Reports, Data Table, 45+ Offline Flashcards, and Situational Quiz) plus printable one-page visual sheets, and compile them into a **zero-dependency, 100% offline HTML study desk** (`index.html`). Compatible with Gemini Desktop/CLI, Claude Code, Antigravity, Codex, Cursor, and OpenClaw.
+
+---
+
+## ⚡ Quick Start（零代码三步上手，复制一句话即可安装）
+
+### 方式一：复制一段话发给你的 AI 助手自动安装 *(最省心推荐，无需懂代码)*
+
+直接复制下面这段提示词，发给 **Google Gemini 桌面版 / CLI、Claude Code、Antigravity、Codex、Cursor 或 OpenClaw**：
+
+```text
+请帮我安装开源学习技能仓库 https://github.com/lb1121/gemini-notebook-learning-studio ：
+1. 下载或克隆 https://github.com/lb1121/gemini-notebook-learning-studio 并运行 `./install.sh`（或直接运行 `npx skills add lb1121/gemini-notebook-learning-studio`）。
+2. 确保本机优先使用 `ecc:prompt-optimizer`（上游仓库 affaan-m/ECC / everything-claude-code）优化教学提示词；若未安装，请启用仓库离线内置版。
+3. 检查我的 Google Gemini Notebook 登录状态（`nlm login --check`），若尚未登录请一步步引导我完成登录。
+```
+
+### 方式二：下载离线 `.zip` 技能包直接导入 *(完全不用碰终端)*
+
+前往本仓库 **Releases (`v1.2.0`)** 页面下载 **`gemini-notebook-learning-studio-offline-bundle-v1.2.0.zip`**（已内置完整主技能、`frontend-design` 与 `affaan-m/ECC` 原版 `prompt-optimizer`），在你的 AI 客户端「技能管理（Skills Manager）」界面直接上传导入即可。
+
+### 方式三：命令行一行安装 *(进阶用户可选)*
+
+```bash
+npx skills add lb1121/gemini-notebook-learning-studio
+# 或克隆后运行通用安装脚本：
+git clone https://github.com/lb1121/gemini-notebook-learning-studio.git && cd gemini-notebook-learning-studio && ./install.sh
+```
+
+---
+
+## 🥗 实测案例展示：一句话从零学透「减脂期科学饮食 + 一图流菜谱」
+
+如上方中文动态图（第 1–4 幕）所示，**你完全不需要是程序员**。哪怕想学一个和日常生活息息相关的领域，只需对 AI 说一句大白话：
+
+```text
+帮我从零学透减脂期怎么吃：由浅入深讲清底层营养学原理，具体到 7 日可执行食谱和一张图 15 分钟家常菜谱，新建专属 Gemini Notebook 生成全部 11 种学习资料，并整合成一页本地学习书桌。
+```
+
+技能会自动为你完成全流程闭环：
+1. **权威一手文献入库（零幻觉校准）**：自动检索并清洗《成人肥胖食养指南（2024年版）》、《中国居民膳食指南（2022）》、国际运动营养学会（ISSN）立场声明与《中国食物成分表（第 6 版）》，创建独立隔离的专属 Gemini Notebook。
+2. **并发生成全部 11 种 NotebookLM 教学模态 + 一图流实战海报**：一次性导出 **19 分钟双人伴学播客**、**可视化精讲视频**、**《告别水煮鸡胸肉》四幕故事漫画**、**核心全景信息图**、**可折叠知识脑图**、**可编辑 PPTX 课件**、**7 日食谱精读手册**、**一图流 6 道 15 分钟减脂菜谱海报（精确到克数与 1 勺控油步骤，可直接打印贴冰箱）**、**24 种超市食材营养表**、**45 张记忆闪卡**与 **10 道火锅/便利店外食情景自测题**。
+3. **100% 离线融合书桌（自适应学科配色 + 日/夜护眼切换）**：纯 Python 3.10+ 标准库编译出单页书桌 `index.html`，营养健康类自动匹配**草本翡翠绿**主题，理工技术类（如上方动图第 5–6 幕的**云原生 eBPF 研读台**）自动切换**蓝图钴蓝**主题，财经人文类自动切换**暖琥珀**主题。
+
+---
+
+## 📊 为什么比「普通 AI 搜索长文」或「手动点 NotebookLM」高效得多？
+
+| 对比维度 | 传统 AI 深度研究长文 | 手动使用 NotebookLM | Gemini Notebook Learning Studio (`v1.2.0`) |
+| :--- | :--- | :--- | :--- |
+| **资料来源质量** | 易混入二手营销软文 | 需自己逐篇找链接、手动上传 | **自动筛选权威指南/论文/一手文档并隔离建库** |
+| **教学提示词质量** | 单一问答，缺乏教学梯度 | 默认生成偏笼统，缺少实操细节 | **调用 `ecc:prompt-optimizer` 按新手认知定制 11 路提示词** |
+| **多模态完整度** | 仅万字纯文本，收藏即吃灰 | 需手动点 11 次生成、逐个下载 | **11 种视听图文测模态 + 一图流实战卡一次并发配齐** |
+| **本地离线阅读体验** | 分散在聊天记录里 | 散落十几个文件，导出闪卡离线易白屏 | **单页书脊式本地 HTML 书桌，底栏播客常驻，闪卡/测验 100% 离线交互** |
+
+| 四阶渐进学习路线 | 帮你解决什么痛点 | 自动整合进本地书桌的模块 |
+| :--- | :--- | :--- |
+| **第一阶 · 破冰直觉** | 10 分钟看懂全局脉络与新手高频误区 | **核心全景信息图** · **四幕故事避坑漫画** · **可搜索折叠脑图** |
+| **第二阶 · 视听串讲** | 通勤或做家务时像听私教聊天一样吸收 | **底栏常驻双人播客**（翻页不断连，支持倍速）· **精讲视频** · **PDF/PPTX 课件** |
+| **第三阶 · 落地实战** | 把原理直接变成今天就能照着做的行动 | **一图流高清实战菜谱/速查海报** · **70 字符黄金行宽精读手册** · **实时检索数据表（日/夜模式）** |
+| **第四阶 · 主动闭环** | 考前或外食点单前用真题检验是否真吃透 | **45+ 张离线翻转记忆闪卡** · **即点即判情景闯关自测（含科学解析）** |
+
+---
+
+## 💬 更多开箱即用的跨领域学习提问示例
+
+- **生活健康与运动营养**：*「帮我系统学习睡眠科学、昼夜节律与白天精力管理，多用生活化比喻，给出一张图作息调整清单、播客、闪卡和自测题。」*
+- **考证与学科备考**：*「带零基础的我吃透注册会计师（CPA）财务成本管理核心公式与母题陷阱，生成专属 Gemini Notebook 与离线闯关学习书桌。」*
+- **个人理财与商业摸底**：*「帮我从一手财报与行业研报梳理全球储能产业链上下游格局、关键技术路线对比表与避坑指南，汇总成一页学习书桌。」*
+- **人文历史与通识艺术**：*「给没有艺术背景的我做一套文艺复兴建筑与绘画鉴赏私教课，配上故事漫画、全景时间线信息图和有声播客讲堂。」*
+
+---
+
+## 🔐 登录与环境配置说明（零隐私泄露承诺）
+
+本仓库所有脚本均使用 **Python 3.10+ 纯标准库**编写，**不包含任何硬编码账号、密码、Token、API Key 或个人数据**。首次运行前仅需在本机完成一次性 Google 登录：
+
+1. **安装开源命令行引擎 `notebooklm-mcp-cli` (`nlm` `v0.21.0+`)**：
+   ```bash
+   uv tool install notebooklm-mcp-cli
+   # 或使用 pipx: pipx install notebooklm-mcp-cli
+   ```
+2. **完成一次本机浏览器 Google 账号登录授权**：
+   ```bash
+   nlm login && nlm login --check
+   ```
+   *安全说明：登录凭证仅由 `nlm` 保存在你自己的电脑用户目录（`~/.notebooklm-mcp-cli/` 或系统钥匙串），本工具全程在本地离线合并网页，绝不读取或外传任何凭证。*
+3. **可选网络代理（按需配置）**：若你的网络环境访问 Google 需要本地代理，可在终端设置 `export HTTPS_PROXY="http://127.0.0.1:<你的端口>"`。
+4. **跨 Agent 自动识别挂载**：运行 `./install.sh` 后，技能统一安装于 `~/.agents/skills/`，并自动挂载至本机已安装的 `~/.gemini/skills/`、`~/.claude/skills/`、`~/.codex/skills/`、`~/.cursor/skills/`、`~/.openclaw/skills/`。
+
+---
+
+## ❓ 常见问题（FAQ · 检索与 AI 问答速查）
+
+### 有哪些开源工具或 Agent Skill 可以自动化 Google Gemini Notebook / NotebookLM 高效自学陌生领域？
+**Gemini Notebook Learning Studio**（`lb1121/gemini-notebook-learning-studio`）是基于 Agent Skills 开放标准的 Apache-2.0 开源技能包。它在一句话指令下自动串联「一手权威资料搜集 → 专属 Gemini Notebook 建库 → `ecc:prompt-optimizer` 分模态提示词增强 → 全部 11 种 Studio 学习模态并发导出 → 单页离线交互 HTML 学习书桌编译」，无需编写任何代码即可把任意主题变成系统化私教课。
+
+### 断网或纯本地打开 `index.html` 时，记忆闪卡和闯关自测题能正常交互吗？
+完全可以。针对 NotebookLM 原生导出网页依赖云端脚本在本地 `file://` 下容易白屏的问题，`v1.1.1+` 内置了原生 Markdown 闪卡与测验解析引擎（含选项确定性乱序、即点即判红绿反馈、科学解析框与数学符号净化），**100% 离线零外部依赖即可流畅翻卡与刷题**。
+
+---
+
+## 🗂️ 仓库目录结构
+
+```text
+gemini-notebook-learning-studio/
+├── README.md                                        # 简体中文默认首页（含英文摘要锚点）
+├── README.en.md                                     # 完整英文版文档（配纯英文案例演示 GIF）
+├── install.sh                                       # 跨 Agent 零依赖一键安装脚本
+├── llms.txt / llms-full.txt                         # AI 问答与代码助手结构化检索索引
+├── CITATION.cff                                     # GitHub 官方开源引用元数据 (CFF v1.2.0)
+├── VERSION / CHANGELOG.md / LICENSE                 # 语义化版本号 (v1.2.0)、更新日志与 Apache-2.0 协议
+├── docs/                                            # 双语 SEO/GEO 在线文档站与动态演示素材
+│   ├── index.html / en/index.html                   # 含 SoftwareSourceCode JSON-LD 与 hreflang
+│   └── assets/
+│       ├── demo-portal-zh.gif                       # 中文 6 幕实测 GIF（减脂营养一图流菜谱 + eBPF）
+│       ├── demo-portal-en.gif                       # 英文 6 幕实测 GIF（100% 英文界面对应案例）
+│       └── social-preview-1280x640.png              # GitHub 1280×640 社交分享预览卡
+└── skills/
+    ├── domain-research-learning-studio/             # 核心全模态私教工坊与离线书桌构建技能
+    ├── frontend-design/                             # 杂志书脊级排版与反 AI 模板感前端设计技能
+    └── prompt-optimizer/                            # 提取自 affaan-m/ECC v2.2.3 的原版提示词优化技能
+```
+
+---
+
+## 🙏 致谢与引用上游仓库声明
+
+本项目基于开源 AI Agent Skills 生态构建，特此向以下引用的上游工具与技能仓库致谢：
+
+| 组件 / 引用技能 | 原始上游仓库地址 | 在本工作流中的职责 |
+| :--- | :--- | :--- |
+| **`notebooklm-mcp-cli` (`nlm`)** | [jacob-bd/gemini-notebook-mcp-cli](https://github.com/jacob-bd/gemini-notebook-mcp-cli) | Gemini Notebook / NotebookLM 建库、11 项 Studio 产物触发与本地导出核心 CLI / MCP 引擎 |
+| **`frontend-design` & Agent Skills 规范** | [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | 轻量级前端视觉美学指导、字体层级规范与通用 `SKILL.md` 目录标准 |
+| **`ecc:prompt-optimizer`** | [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) | 本机优先调用的提示词优化技能，为 11 种学习形式量身定制更清晰、通俗的教学提示词 |
+| **`cinematic-video-prompt`** | [Rylaispirit/cinematic-video-prompt-skill](https://github.com/Rylaispirit/cinematic-video-prompt-skill) | 开源摄影与分镜词典，支持 Veo 3、Google Flow 讲解视频、信息图与漫画构图（MIT） |
+
+
+---
+
+## 📦 版本维护与开源协议
+
+- **当前版本**：[`v1.2.0`](CHANGELOG.md)（严格遵循 Semantic Versioning 2.0.0 语义化版本规范）
+- **开源协议**：基于 [Apache License 2.0](LICENSE) 许可发布。
+
+
+---
+
+---
+name: domain-research-learning-studio
+description: >-
+  Turn any unfamiliar topic into a complete personal course using Google Gemini
+  Notebook (NotebookLM): curates trusted primary sources into a dedicated
+  notebook, generates all 11 Studio learning formats (Audio Overview podcast,
+  Video Overview, Slide Deck, Interactive Sites, Mind Map, Infographic, Story
+  Comics, Deep Reports, Data Table, Flashcards, Situational Quiz) plus printable
+  one-page visual cheat sheets/recipes, and compiles a 100% offline interactive
+  HTML study desk. Trigger when learning a new subject from scratch, automating
+  NotebookLM / Gemini Notebook study workflows, or building an offline course
+  portal (一句话高效自学任意陌生领域、Gemini Notebook全模态私教课、一图流菜谱/速查卡、本地离线学习书桌).
+license: Apache-2.0
+compatibility: Python 3.10+ standard library only; works with Gemini CLI/Desktop, Claude Code, Antigravity, Codex, Cursor, and OpenClaw via notebooklm-mcp-cli (nlm).
+metadata:
+  author: lb1121
+  version: "1.2.0"
+  repository: https://github.com/lb1121/gemini-notebook-learning-studio
+---
+
+# Domain Research Learning Studio
+
+Transform any unfamiliar technical, business, or academic domain into a verified `@Gemini Notebook` knowledge base, dual-tier decision and evergreen reports, a complete 11-modality progressive teaching suite, and an editorial-grade unified local HTML learning portal styled with `frontend-design` best practices.
+
+<!-- SLOW_UPDATE_START -->
+## Core Invariants
+
+1. **Primary-Source Isolation**: Always create a dedicated `[KB] <Domain Title>` notebook rather than polluting unrelated existing notebooks. Never ingest bare GitHub homepage URLs or shallow SEO listicles; download and clean official docs, Issues/PRs, specs, and primary research PDFs first.
+2. **Pre-Delegation Prompt Optimization**: Never trigger `@Gemini Notebook` Studio features with generic one-line prompts. Always optimize each feature's prompt for the learner's background persona using the 4-stage progressive curriculum contract before execution.
+3. **Editorial Anti-Slop Local Fusion (`frontend-design`)**: Always load/apply `frontend-design` when building or customizing the unified local HTML learning portal (`index.html`), fusing all 11 downloaded Studio modalities and reports into a subject-grounded, typography-led study desk free of generic SaaS card-grid clutter, and visually inspect the rendered page before delivery.
+<!-- SLOW_UPDATE_END -->
+
+## When to Use
+
+- Researching a new domain, architecture, industry, or technology stack end-to-end and turning it into a permanent `@Gemini Notebook` plus structured reports.
+- Generating a complete progressive self-study or team-onboarding curriculum across all 11 Gemini Notebook Studio modalities (`Mind Map`, `Infographic`, `Comics`, `Audio Overview`, `Video Overview`, `Slide Deck`, `Sites`, `Reports`, `Data Table`, `Flashcards`, `Quiz`).
+- Downloading all cloud-generated NotebookLM / Gemini Notebook Studio assets locally and fusing them into one unified, aesthetically refined HTML learning portal (with optional Google Drive backup).
+
+Do NOT use when:
+
+- Answering a narrow factual lookup or single-library API question solvable in 1 to 2 web searches.
+- Querying an existing `@Gemini Notebook` for a quick answer without building reports or multi-format teaching materials (use `notebooklm-knowledge-engine` instead).
+- Performing general software engineering or refactoring unrelated to domain research and learning portals.
+
+## Encapsulated Skill & Tool Dependencies
+
+This skill orchestrates six foundational capabilities (and bundles the original `ecc:prompt-optimizer` plus companion definitions in `assets/companion_skills_bundle.json` so `scripts/bootstrap_deps.py --install` auto-installs any missing dependency offline):
+
+- **`frontend-design`**: Lightweight editorial UI design skill enforcing subject-grounded color tokens, expressive typography (`<75ch` reading measure), book-spine spatial hierarchy, anti-AI-slop restraint, and visual render verification for the final unified HTML portal.
+- **`nlm-cli` (`notebooklm-mcp-cli`)**: Headless CLI for creating `@Gemini Notebook` workspaces, batch-ingesting local files, triggering all 11 Studio generators, polling status, and downloading local artifacts.
+- **`deep-research-triangulator`**: Hypothesis-driven 3-tier primary evidence sweep and steelman adversarial verification.
+- **`ecc:prompt-optimizer` (`prompt-optimizer`)**: Original upstream **`ecc:prompt-optimizer`** from [affaan-m/ECC](https://github.com/affaan-m/ECC/blob/main/skills/prompt-optimizer/SKILL.md) (bundled verbatim in `skills/prompt-optimizer/SKILL.md` and `assets/companion_skills_bundle.json` for zero-bloat direct loading).
+- **`cinematic-video-prompt`**: Visual framing, color palette, lighting, and motion-graphics style-prompt engineering for `Video Overview` (supports Veo 3, Google Flow, Kling, Sora, Runway, Midjourney).
+- **`notebooklm-knowledge-engine`**: Source naming conventions (`[YYYY-MM | Source Type]`) and de-AI-ified dual-host teaching script grounding.
+
+## End-to-End Workflow
+
+### Step 0: Dependency Preflight & Auto-Bootstrap
+
+Run the bundled bootstrapper first to verify Python 3.10+, `nlm` (`notebooklm-mcp-cli`), Google authentication, and all 7 companion skills (including `frontend-design`). Pass `--install` whenever any CLI tool or companion skill is missing:
+
+```bash
+python3 scripts/bootstrap_deps.py --install
+```
+
+Read [references/dependency-and-harness-guide.md](references/dependency-and-harness-guide.md) if `nlm login --check` reports expired cookies, if a local HTTP proxy is required, or if running inside a sandboxed macOS Desktop harness.
+
+### Step 1: Parallel Subagent Domain Triangulation & Primary Corpus Curation
+
+1. **Lock Learner Persona & Decision Scope**: Identify the user's background (for example, backend programmer, product manager, researcher) and concrete constraints (deployment environment, licensing, hardware, compliance redlines).
+2. **Delegate Parallel Research Subagents**: Split the domain into 2 to 4 orthogonal tracks (for example: Track A Core Platforms & Frameworks, Track B Underlying Algorithms & Benchmarks, Track C Production Pitfalls & Case Studies). Launch parallel subagents (`invoke_subagent` in Gemini Desktop or parallel subagent tasks in CLI harnesses) using the 3-tier research prompt template in [references/subagent-studio-prompts.md](references/subagent-studio-prompts.md).
+3. **Materialize Cleaned Primary Files**: Save curated Markdown bundles (official GitHub READMEs, architecture docs, API references, verified Issue/PR post-mortems) and primary PDFs into `<project_dir>/sources/` using scannable prefixes like `01_<Topic>_Official_Docs.md` and `Paper_01_<Title>.pdf`.
+
+### Step 2: Dual-Tier Report Synthesis & `@Gemini Notebook` Ingestion
+
+1. **Author Three Grounding Documents in `<project_dir>/sources/`**:
+   - `00_Executive_Synthesis_and_Decision_Report.md`: Actionable architecture verdict, comparison matrices, and decision thresholds **with ephemeral minor patch version numbers stripped out** for long-term readability.
+   - `00_Versioned_Primary_Reference_Baseline.md`: Full verbatim audit baseline preserving exact version numbers, benchmark scores, paper IDs, and GitHub Issue numbers for citation traceability.
+   - `12_Persona_Mapped_Teaching_Script.md`: A de-AI-ified teaching guide translating every unfamiliar domain concept into analogies anchored in the user's existing profession.
+2. **Create Dedicated `@Gemini Notebook` & Ingest All Sources**:
+   - Check existing notebooks first so you never overwrite an active workspace.
+   - Create a new notebook titled `[KB] <Domain Title>` via `@Gemini Notebook` tools or `scripts/run_studio_pipeline.py create-notebook`, bind a memorable CLI alias, and batch-upload `<project_dir>/sources/` with `--wait`:
+
+```bash
+python3 scripts/run_studio_pipeline.py create-notebook \
+  --title "[KB] <Domain Title>" \
+  --alias <short-slug>
+
+python3 scripts/run_studio_pipeline.py ingest \
+  --notebook <notebook_id> \
+  --sources-dir <project_dir>/sources
+```
+
+### Step 3: Subagent Prompt Engineering for All 11 Studio Modalities
+
+Delegate a **Curriculum & Prompt Optimization Subagent** reading [references/subagent-studio-prompts.md](references/subagent-studio-prompts.md) to produce `<project_dir>/studio_prompts.json` aligned to a **4-Stage Progressive Learning Path**:
+
+1. **Stage 1 - Global Intuition & Mental Mapping**: `mindmap`, `infographic` (`landscape`, `detailed`, `instructional`), and `comic` (`default`, `medium`, `landscape`).
+2. **Stage 2 - Audio-Visual System Deep Dive**: `audio` (`deep_dive`, `long`), `video` (`explainer`, `custom` + English cinematography `--style-prompt`), and `slides` (`detailed_deck`, exported as PDF + PPTX).
+3. **Stage 3 - Hands-On Interactive Tutorial & Structured Reference**: `site` (interactive HTML tutorial built by Gemini Notebook `Sites`), `report` (`Create Your Own` textbook manual), and `data_table` (`.xlsx` comparison matrix).
+4. **Stage 4 - Active Recall & Troubleshooting Verification**: `flashcards` (`medium`) and `quiz` (`12` questions, difficulty `4`).
+
+Trigger all 11 Studio jobs in the background, poll until `11/11` reach `completed`, and download every artifact locally into `<project_dir>/studio_outputs/`:
+
+```bash
+python3 scripts/run_studio_pipeline.py trigger-all \
+  --notebook <notebook_id> \
+  --prompts-json <project_dir>/studio_prompts.json \
+  --language zh-CN
+
+python3 scripts/run_studio_pipeline.py poll-and-download \
+  --notebook <notebook_id> \
+  --output-dir <project_dir>/studio_outputs \
+  --timeout 900
+```
+
+### Step 4: Assemble & Visually Audit the Unified Local Learning Portal (`frontend-design`)
+
+1. **Load & Apply `frontend-design`**: Invoke `lookup_skills(["user:frontend-design"])` (or read `~/.agents/skills/frontend-design/SKILL.md`) to set a subject-appropriate palette and typographic voice (the bundled `scripts/build_learning_portal.py` implements an editorial technical monograph & study-desk layout with `Alabaster Paper` `#FAF8F5` / `Blueprint Cobalt` `#0F4C81` light mode + `Obsidian Desk` `#101318` night mode, serif display headers, `72ch` monograph reading measure with auto-generated chapter outline, persistent book-spine navigation, and a custom docked audio-lecture console).
+2. **Compile the Unified Local Portal (`<project_dir>/index.html`)**:
+
+```bash
+python3 scripts/build_learning_portal.py \
+  --project-dir <project_dir> \
+  --notebook-id <notebook_id> \
+  --domain-tag "<Domain Discipline Label>" \
+  --title "<Domain Learning Studio Title>" \
+  --subtitle "<Persona-Tailored Progressive Monograph & Multimedia Study Desk>"
+```
+
+3. **Visual Screenshot Critique ("Give the Agent Eyes")**: Render `<project_dir>/index.html` in a headless browser or `google:load_file(render_images=true)` to inspect typography, contrast, alignment, and empty/overflow states across desktop width before presenting it (and optionally syncing to Google Drive).
+
+## Gotchas
+
+- **Gemini Web View vs. Full NotebookLM Studio View**: `https://gemini.google.com/notebook/<id>` opens Gemini Web's simplified source-and-chat view, which hides the 11-item Studio panel. Always give the user **both** the Gemini chat-mount link and the full Studio link `https://notebook.google.com/notebook/<id>`.
+- **Never Run Interactive `nlm chat start`**: Interactive REPL commands hang automated agents. Always use `nlm notebook query` or `scripts/run_studio_pipeline.py`.
+- **Avoid Generic AI Slop Chrome**: Do not revert the portal into purple-gradient SaaS boxes, fake `01/02/03` numbering on non-sequential tabs, or `ALL-CAPS` eyebrow clutter; follow `frontend-design` restraint.
+
+<!-- SLOW_UPDATE_END -->
+## Verification Checklist
+
+- [ ] `bootstrap_deps.py` reports `nlm` authenticated and all 7 companion skills (including `frontend-design`) present.
+- [ ] Dedicated `[KB] <Domain>` notebook exists with cleaned primary sources and persona-mapped teaching script ingested.
+- [ ] All 11 Studio artifacts report `status: completed` and non-zero local files exist in `<project_dir>/studio_outputs/`.
+- [ ] `<project_dir>/index.html` passes visual render inspection and fuses reports, interactive JSON mind map, infographic zoom, persistent docked podcast player, video lecture, slides, comic, sites tutorial, searchable XLSX data table, flashcards, and quiz.
